@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Button from "@/src/components/buttons";
+import { ButtonVariants } from "@/src/types/components/button";
+import { Check, X, Trash2 } from "lucide-react";
 
 export default function Home() {
   return (
@@ -36,7 +38,7 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant="primary">Primary button</Button>
+          <Button variant={ButtonVariants.primary}>Primary button</Button>
           <a
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
             href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
@@ -63,9 +65,12 @@ export default function Home() {
             Documentation
           </a>
         </div>
-            <Button variant="secondary">Secondary Button</Button>
-           <Button variant="tertiary">Tertiary Button</Button>
-       
+            <Button variant={ButtonVariants.secondary}>Secondary Button</Button>
+           <Button variant={ButtonVariants.tertiary}>Tertiary Button</Button>
+            <Button variant={ButtonVariants.accept}><Check className="h-4 w-4"/></Button>
+            <Button variant={ButtonVariants.reject}><X className="h-4 w-4" /></Button>
+            <Button variant={ButtonVariants.trash}><Trash2 className="h-4 w-4" />
+            </Button>
       </main>
     </div>
   );
