@@ -65,7 +65,9 @@ export default function Home() {
         </div>
             <Button variant="secondary">Secondary Button</Button>
            <Button variant="tertiary">Tertiary Button</Button>
-       
+        <Button variant="accept"></Button>
+        <Button variant="reject"></Button>
+          <Button variant="Trash"></Button>
       </main>
     </div>
   );
