@@ -36,13 +36,15 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant="primary">My Button</Button>
+          <Button variant="primary">Primary button</Button>
           <a
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
             href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
             target="_blank"
             rel="noopener noreferrer"
           >
+      
+
             <Image
               className="dark:invert"
               src="/vercel.svg"
@@ -61,6 +63,9 @@ export default function Home() {
             Documentation
           </a>
         </div>
+            <Button variant="secondary">Secondary Button</Button>
+           <Button variant="tertiary">Tertiary Button</Button>
+       
       </main>
     </div>
   );
