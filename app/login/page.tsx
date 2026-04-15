@@ -55,8 +55,8 @@ export default function Login() {
           </div>
         </div>
       </div>
-      <div className="lg:block lg:w-1/2">
-        <img src="/background.png" alt="Background" className="w-full h-full object-cover" />
+      <div className="hidden lg:flex lg:w-1/2 h-screen items-center justify-center bg-[#0f4fc4] overflow-hidden">
+        <img src="/bck.jpeg" alt="Background" className="h-full w-auto object-contain" />
       </div>
     </div>
   );
