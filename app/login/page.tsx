@@ -1,18 +1,17 @@
 import Button from "@/src/components/buttons";
-import Logo from "@/src/components/buttons/assets/svgs/Logo";
+
+import Logo from "@icons/Logo";
+import { ButtonVariants } from "@/src/types/components/button";
+
 
 export default function Login() {
   return (
-    <div className="flex h-screen w-full font-sans">
-      <div className="flex w-full flex-col items-center justify-center bg-white px-8 lg:w-1/2">
+    <div className="flex min-h-screen w-full  font-sans">
+      <div className="flex w-full min-h-screen flex-col items-center justify-center bg-white px-8 lg:w-1/2">
         <div className="w-full max-w-md space-y-8">
-          <div className="flex items-center gap-2 text-3xl font-bold text-slate-800">
-         
-            <span className="h-50 w-50">
-              <Logo className="h-full w-full"/>
-            </span>
-          </div>
-
+        
+            <Logo/>  
+        
           <form className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -22,7 +21,7 @@ export default function Login() {
                 type="email"
                 id="email"
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 outline-none"
-                placeholder="you@example.com"
+                placeholder="Enter your email"
               />
             </div>
 
@@ -55,6 +54,9 @@ export default function Login() {
             </a>
           </div>
         </div>
+      </div>
+      <div className="lg:block lg:w-1/2">
+        <img src="/background.png" alt="Background" className="w-full h-full object-cover" />
       </div>
     </div>
   );
