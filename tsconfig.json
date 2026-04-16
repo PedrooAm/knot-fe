@@ -19,8 +19,11 @@
       }
     ],
     "paths": {
+      "@components/*": ["./src/components/*"],
+      "@icons/*": ["./src/assets/svgs/*"],
       "@/*": ["./*"]
     }
+    
   },
   "include": [
     "next-env.d.ts",

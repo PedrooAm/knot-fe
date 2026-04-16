@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Button from "@/src/components/buttons";
-import LoginBck from "@/src/components/buttons/assets/svgs/LoginBck";
+import { ButtonVariants } from "@/src/types/components/button";
 
 export default function Login() {
     return (
@@ -41,7 +41,7 @@ export default function Login() {
                             />
                         </div>
 
-                        <Button variant="primary" type="submit" className="w-full py-2.5">
+                        <Button variant={ButtonVariants.primary} type="submit" className="w-full py-2.5">
                             Sign In
                         </Button>
                     </form>

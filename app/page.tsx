@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Button from "@/src/components/buttons";
-import { ButtonVariants } from "@/src/types/components/button";
-import { Check, X, Trash2 } from "lucide-react";
+import { ButtonSizes, ButtonVariants } from "@/src/types/components/button";
+import Close from "@icons/close";
+import Check from "@icons/check";
+import Trash from "@icons/trash";
 
 export default function Home() {
   return (
@@ -9,7 +11,7 @@ export default function Home() {
       <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
         <Image
           className="dark:invert"
-          src="/next.svg"
+          src="/x.svg"
           alt="Next.js logo"
           width={100}
           height={20}
@@ -65,12 +67,13 @@ export default function Home() {
             Documentation
           </a>
         </div>
-            <Button variant={ButtonVariants.secondary}>Secondary Button</Button>
+            <Button variant={ButtonVariants.secondary} size={ButtonSizes.small}>Secondary Button</Button>
            <Button variant={ButtonVariants.tertiary}>Tertiary Button</Button>
-            <Button variant={ButtonVariants.accept}><Check className="h-4 w-4"/></Button>
-            <Button variant={ButtonVariants.reject}><X className="h-4 w-4" /></Button>
-            <Button variant={ButtonVariants.trash}><Trash2 className="h-4 w-4" />
-            </Button>
+            <Button variant={ButtonVariants.accept}> <Check/> </Button>
+            <Button variant={ButtonVariants.reject}> <Close/> </Button>
+            <Button variant={ButtonVariants.trash}> <Trash/> </Button>
+
+            <Button variant={ButtonVariants.disabled}>Disabled Button</Button>
       </main>
     </div>
   );
