@@ -1,9 +1,11 @@
 import Image from "next/image";
 import Button from "@/src/components/buttons";
+import Checkbox from "@components/checkboxs/checkbox";
 import { ButtonSizes, ButtonVariants } from "@/src/types/components/button";
 import Close from "@icons/close";
 import Check from "@icons/check";
 import Trash from "@icons/trash";
+
 
 export default function Home() {
   return (
@@ -72,8 +74,9 @@ export default function Home() {
             <Button variant={ButtonVariants.accept}> <Check/> </Button>
             <Button variant={ButtonVariants.reject}> <Close/> </Button>
             <Button variant={ButtonVariants.trash}> <Trash/> </Button>
-
             <Button variant={ButtonVariants.disabled}>Disabled Button</Button>
+
+            <Checkbox label="checkbox" />
       </main>
     </div>
   );
