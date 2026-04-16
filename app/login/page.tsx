@@ -1,17 +1,17 @@
+import Image from "next/image";
 import Button from "@/src/components/buttons";
 
 import Logo from "@icons/Logo";
 import { ButtonVariants } from "@/src/types/components/button";
-
 
 export default function Login() {
   return (
     <div className="flex min-h-screen w-full  font-sans">
       <div className="flex w-full min-h-screen flex-col items-center justify-center bg-white px-8 lg:w-1/2">
         <div className="w-full max-w-md space-y-8">
-        
-            <Logo/>  
-        
+        <div className=" flex items-center justify-center">
+            <Logo />  
+        </div>
           <form className="space-y-4">
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
@@ -55,8 +55,15 @@ export default function Login() {
           </div>
         </div>
       </div>
-      <div className="hidden lg:flex lg:w-1/2 h-screen items-center justify-center bg-[#0f4fc4] overflow-hidden">
-        <img src="/bck.jpeg" alt="Background" className="h-full w-auto object-contain" />
+      <div className="hidden lg:flex lg:w-1/2 h-screen items-center justify-center bg-[#0f4fc4] overflow-hidden relative">
+        <Image
+          src="/bc.jpg"
+          alt="Background"
+          fill
+          className="object-cover transform rotate-180"
+          priority
+          quality={90}
+        />
       </div>
     </div>
   );

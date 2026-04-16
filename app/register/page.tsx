@@ -1,16 +1,16 @@
+import Image from "next/image";
 import Button from "@/src/components/buttons";
 import Logo from "@icons/Logo";
 import { ButtonVariants } from "@/src/types/components/button";
-
 
 export default function Login() {
   return (
     <div className="flex min-h-screen w-full  font-sans">
       <div className="flex w-full min-h-screen flex-col items-center justify-center bg-white px-8 lg:w-1/2">
         <div className="w-full max-w-md space-y-8">
-        
-            <Logo/>  
-        
+        <div className=" flex items-center justify-center">
+            <Logo />  
+        </div>
           <form className="space-y-4">
             <div>
               <label htmlFor="name" className="block text-sm font-medium text-gray-700">
@@ -23,7 +23,8 @@ export default function Login() {
                 placeholder="Enter your name"
               />
             </div>
-               <div>
+
+              <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700">
                 Email
               </label>
@@ -47,23 +48,29 @@ export default function Login() {
             </div>
 
             <Button variant={ButtonVariants.primary} type="submit" className="w-full rounded-xl">
-             SignUp
+              Sign up
             </Button>
           </form>
 
           <div className="text-center text-sm">
             <p className="text-slate-600">
-               Have an account?{" "}
+              Already have an account?{" "}
               <a href="#" className="font-semibold text-blue-500 hover:underline">
                 Sign In
               </a>
             </p>
-           
           </div>
         </div>
       </div>
-      <div>
-        <img src="/background.png" alt="Background" className="w-auto h-full object-cover" />
+      <div className="hidden lg:flex lg:w-1/2 h-screen items-center justify-center bg-[#0f4fc4] overflow-hidden relative">
+        <Image
+          src="/bc.jpg"
+          alt="Background"
+          fill
+          className="object-cover transform rotate-180"
+          priority
+          quality={90}
+        />
       </div>
     </div>
   );
