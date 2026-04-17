@@ -1,21 +1,15 @@
-interface InputProps {
-  label: string;
-  placeholder?: string;
-  error?: boolean;
-  errorMessage?: string;
-  type?: string;
-}
+import type { InputProps } from "./types";
 
-export default function Input({
+const Input = ({
   label,
   placeholder,
   error = false,
-  errorMessage,
+  errorMessage = "Campo inválido",
   type = "text",
-}: InputProps) {
+}: InputProps) => {
   return (
     <div className="w-full">
-      <label className="mb-1.5 block text-[11px] text-[#666]">
+      <label className="mb-1.5 block text-[11px] text-[#666666]">
         {label}
       </label>
 
@@ -23,10 +17,11 @@ export default function Input({
         <input
           type={type}
           placeholder={placeholder}
-          className={`h-8 w-full rounded-[7px] border-2 box-border px-[11px] text-sm text-[#555] outline-none transition-all duration-200 ease-in-out ${
+          aria-invalid={error}
+          className={`h-8 w-full box-border rounded-[7px] border-2 px-[11px] text-sm text-[#555] outline-none transition-all duration-200 ease-in-out ${
             error
-              ? "border-[#ff4d4f] pr-[34px]"
-              : "border-[#d8d8d8] focus:border-[#4a84ff]"
+              ? "border-[#FF383C] pr-[34px]"
+              : "border-[#CCCCCC] focus:border-[#4D8EF7]"
           }`}
         />
 
@@ -34,8 +29,9 @@ export default function Input({
           <svg
             className="absolute right-[10px] top-1/2 h-[14px] w-[14px] -translate-y-1/2"
             viewBox="0 0 24 24"
+            aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="10" fill="#ff4d4f" />
+            <circle cx="12" cy="12" r="10" fill="#FF383C" />
             <path
               d="M12 7v6M12 17h.01"
               stroke="#fff"
@@ -48,10 +44,12 @@ export default function Input({
       </div>
 
       {error && (
-        <div className="mt-1.5 text-[11px] text-[#ff4d4f]">
+        <div className="mt-1.5 text-[11px] text-[#EB5757]">
           {errorMessage}
         </div>
       )}
     </div>
   );
-}
+};
+
+export default Input;
