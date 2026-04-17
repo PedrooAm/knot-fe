@@ -1,17 +1,17 @@
 import Image from "next/image";
 import Button from "@/src/components/buttons";
 import { ButtonSizes, ButtonVariants } from "@/src/types/components/button";
-import Close from "@icons/close";
-import Check from "@icons/check";
-import Trash from "@icons/trash";
+import Close from "@icons/Close";
+import Check from "@icons/Check";
+import Trash from "@icons/Trash";
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans ">
+      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white sm:items-start">
         <Image
           className="dark:invert"
-          src="/x.svg"
+          src="/next.svg"
           alt="Next.js logo"
           width={100}
           height={20}
@@ -40,7 +40,7 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant={ButtonVariants.primary}>Primary button</Button>
+          <Button variant={ButtonVariants.Primary}>Primary button</Button>
           <a
             className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
             href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
@@ -67,13 +67,13 @@ export default function Home() {
             Documentation
           </a>
         </div>
-            <Button variant={ButtonVariants.secondary} size={ButtonSizes.small}>Secondary Button</Button>
-           <Button variant={ButtonVariants.tertiary}>Tertiary Button</Button>
-            <Button variant={ButtonVariants.accept}> <Check/> </Button>
-            <Button variant={ButtonVariants.reject}> <Close/> </Button>
-            <Button variant={ButtonVariants.trash}> <Trash/> </Button>
+            <Button variant={ButtonVariants.Secondary} size={ButtonSizes.Small}>Secondary Button</Button>
+           <Button variant={ButtonVariants.Tertiary}>Tertiary Button</Button>
+            <Button variant={ButtonVariants.Accept} size={ButtonSizes.Small}> <Check/> </Button>
+            <Button variant={ButtonVariants.Reject} size={ButtonSizes.Small}> <Close/> </Button>
+            <Button variant={ButtonVariants.Trash} size={ButtonSizes.Small}> <Trash/> </Button>
 
-            <Button variant={ButtonVariants.disabled}>Disabled Button</Button>
+            <Button variant={ButtonVariants.Disabled}>Disabled Button</Button>
       </main>
     </div>
   );

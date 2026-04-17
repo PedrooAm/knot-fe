@@ -2,9 +2,9 @@ import { FC } from "react";
 import { ButtonType, ButtonVariants, ButtonSizes } from "@/src/types/components/button";
 
 const variantStyles: Record<ButtonVariants, string> = {
-  primary: "bg-blue-500 text-white hover:bg-blue-600 active:scale-95",
-  secondary: "border border-blue-500 text-blue-500 hover:bg-blue-600 hover:text-white bg-transparent active:scale-95",
-  tertiary: "bg-transparent text-[#0F305A] hover:text-[#0F305A]/80 active:scale-95",
+  primary: "bg-[#4D8EF7] text-white hover:bg-transparent active:scale-95 border border-[#4D8EF7] hover:text-[#4D8EF7]",
+  secondary: "border border-[#4D8EF7] text-[#4D8EF7] hover:bg-[#4D8EF7] hover:text-white bg-transparent active:scale-95",
+  tertiary: "bg-transparent text-[#0F305A]/80 hover:text-[#0F305A] active:scale-95",
   accept: "bg-green-500 text-white hover:bg-green-600 active:scale-95 flex items-center justify-center gap-2",
   reject: "bg-red-500 text-white hover:bg-red-600 active:scale-95 flex items-center justify-center gap-2",
   trash: "bg-transparent hover:text-red-600 active:scale-95 flex items-center justify-center gap-2",
@@ -17,8 +17,8 @@ const sizeStyles: Record<ButtonSizes, string> = {
   large: "px-6 py-3 text-lg",
 };
 
-const Button: FC<ButtonType> = ({ children, variant = ButtonVariants.primary, size = ButtonSizes.medium, disabled, ...props }) => {
-  const effectiveVariant = disabled ? ButtonVariants.disabled : variant;
+const Button: FC<ButtonType> = ({ children, variant = ButtonVariants.Primary, size = ButtonSizes.Medium, disabled, ...props }) => {
+  const effectiveVariant = disabled ? ButtonVariants.Disabled : variant;
 
   return (
     <button
