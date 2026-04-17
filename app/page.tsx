@@ -1,4 +1,4 @@
-import Input from "@/src/components/input";
+import Input from "@components/input";
 
 export default function Home() {
   return (

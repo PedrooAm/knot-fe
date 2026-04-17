@@ -4,7 +4,7 @@ const Input = ({
   label,
   placeholder,
   error = false,
-  errorMessage = "Campo inválido",
+  errorMessage = "Invalid field",
   type = "text",
 }: InputProps) => {
   return (
