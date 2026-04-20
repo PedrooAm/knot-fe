@@ -2,13 +2,13 @@ import { FC } from "react";
 import { ButtonType, ButtonVariants, ButtonSizes } from "@/src/types/components/button";
 
 const variantStyles: Record<ButtonVariants, string> = {
-  primary: "bg-[#4D8EF7] text-white hover:bg-transparent active:scale-95 border border-[#4D8EF7] hover:text-[#4D8EF7]",
-  secondary: "border border-[#4D8EF7] text-[#4D8EF7] hover:bg-[#4D8EF7] hover:text-white bg-transparent active:scale-95",
-  tertiary: "bg-transparent text-[#0F305A]/80 hover:text-[#0F305A] active:scale-95",
-  accept: "bg-green-500 text-white hover:bg-green-600 active:scale-95 flex items-center justify-center gap-2",
-  reject: "bg-red-500 text-white hover:bg-red-600 active:scale-95 flex items-center justify-center gap-2",
-  trash: "bg-transparent hover:text-red-600 active:scale-95 flex items-center justify-center gap-2",
-  disabled: "bg-gray-300 text-gray-500 cursor-not-allowed",
+  primary: "bg-primary text-text1 hover:bg-transparent active:scale-95 border border-primary hover:text-primary hover: cursor-pointer disabled",
+  secondary: "border border-primary text-primary hover:bg-primary hover:text-white bg-transparent active:scale-95 hover: cursor-pointer disabled",
+  tertiary: "bg-transparent text-text2/80 hover:text-text2 active:scale-95 hover: cursor-pointer disabled",
+  accept: "bg-check text-white hover:bg-check-hover active:scale-95 flex items-center justify-center gap-2 hover: cursor-pointer disabled",
+  reject: "bg-close text-white hover:bg-close-hover active:scale-95 flex items-center justify-center gap-2 hover: cursor-pointer disabled",
+  trash: "bg-transparent hover:text-close active:scale-95 flex items-center justify-center gap-2 hover: cursor-pointer disabled",
+  disabled: "bg-bg-disabled text-ui-disabled-text cursor-not-allowed",
 };
 
 const sizeStyles: Record<ButtonSizes, string> = {

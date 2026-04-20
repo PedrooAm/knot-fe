@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Button from "@/src/components/buttons";
-import { ButtonSizes, ButtonVariants } from "@/src/types/components/button";
+import Button from "@components";
+import { ButtonSizes, ButtonVariants } from "@type";
 import Close from "@icons/Close";
 import Check from "@icons/Check";
 import Trash from "@icons/Trash";
@@ -68,8 +68,8 @@ export default function Home() {
           </a>
         </div>
             <Button variant={ButtonVariants.Secondary} size={ButtonSizes.Small}>Secondary Button</Button>
-           <Button variant={ButtonVariants.Tertiary}>Tertiary Button</Button>
-            <Button variant={ButtonVariants.Accept} size={ButtonSizes.Small}> <Check/> </Button>
+           <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
+            <Button variant={ButtonVariants.Accept} size={ButtonSizes.Small} > <Check/> </Button>
             <Button variant={ButtonVariants.Reject} size={ButtonSizes.Small}> <Close/> </Button>
             <Button variant={ButtonVariants.Trash} size={ButtonSizes.Small}> <Trash/> </Button>
 
