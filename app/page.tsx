@@ -4,6 +4,7 @@ import { ButtonVariants } from "@type/components/button";
 import Close from "@icons/Close";
 import Check from "@icons/Check";
 import Trash from "@icons/Trash";
+import Toggle from "@/src/components/toggle";
 
 export default function Home() {
   return (
@@ -29,6 +30,8 @@ export default function Home() {
             <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
             <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+            
+            <Toggle></Toggle>
       </main>
     </div>
   );
