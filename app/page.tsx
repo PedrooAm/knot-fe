@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import Input from "@components/input";
 import RadioButton from "@components/radio-button";
+import Dropdown from "@components/dropdown";
+import { useState } from "react";
 
 export default function Home() {
-  const [selectedOption, setSelectedOption] = useState("option1");
+  const [selectedOption, setSelectedOption] = useState("Radio Selection 1");
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6">
@@ -32,19 +33,26 @@ export default function Home() {
             checked={selectedOption === "Radio Selection 1"}
             onChange={() => setSelectedOption("Radio Selection 1")}
           />
-
           <RadioButton
             label="Radio Selection 2"
             checked={selectedOption === "Radio Selection 2"}
             onChange={() => setSelectedOption("Radio Selection 2")}
           />
-
           <RadioButton
             label="Radio Selection 3"
             checked={selectedOption === "Radio Selection 3"}
             onChange={() => setSelectedOption("Radio Selection 3")}
           />
         </div>
+
+        <Dropdown
+          placeholder="Dropdown option"
+          options={[
+            { label: "Dropdown option 1", value: "Dropdown option 1" },
+            { label: "Dropdown option 2", value: "Dropdown option 2" },
+            { label: "Dropdown option 3", value: "Dropdown option 3" }
+          ]}
+        />
       </main>
     </div>
   );
