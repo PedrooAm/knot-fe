@@ -1,5 +1,5 @@
 import { FC } from "react";
-import { ButtonType, ButtonVariants, ButtonSizes } from "@/src/types/components/button";
+import { ButtonType, ButtonVariants, ButtonSizes } from "@type";
 
 const variantStyles: Record<ButtonVariants, string> = {
   primary: "bg-primary text-text1 hover:bg-transparent active:scale-95 border border-primary hover:text-primary hover: cursor-pointer disabled",
