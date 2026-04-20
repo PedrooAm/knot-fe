@@ -4,6 +4,7 @@ import { ButtonSizes, ButtonVariants } from "@type";
 import Close from "@icons/Close";
 import Check from "@icons/Check";
 import Trash from "@icons/Trash";
+import Toggle from "@/src/components/toggle";
 
 export default function Home() {
   return (
@@ -74,6 +75,8 @@ export default function Home() {
             <Button variant={ButtonVariants.Trash} size={ButtonSizes.Small}> <Trash/> </Button>
 
             <Button variant={ButtonVariants.Disabled}>Disabled Button</Button>
+
+            <Toggle></Toggle>
       </main>
     </div>
   );
