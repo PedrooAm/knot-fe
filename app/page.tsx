@@ -1,6 +1,12 @@
+"use client";
+
+import { useState } from "react";
 import Input from "@components/input";
+import RadioButton from "@components/radio-button";
 
 export default function Home() {
+  const [selectedOption, setSelectedOption] = useState("option1");
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6">
       <main className="w-full max-w-md space-y-8">
@@ -17,6 +23,26 @@ export default function Home() {
             placeholder="Typing |"
             error={true}
             errorMessage="Error message informing me of a problemss"
+          />
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <RadioButton
+            label="Radio Selection 1"
+            checked={selectedOption === "Radio Selection 1"}
+            onChange={() => setSelectedOption("Radio Selection 1")}
+          />
+
+          <RadioButton
+            label="Radio Selection 2"
+            checked={selectedOption === "Radio Selection 2"}
+            onChange={() => setSelectedOption("Radio Selection 2")}
+          />
+
+          <RadioButton
+            label="Radio Selection 3"
+            checked={selectedOption === "Radio Selection 3"}
+            onChange={() => setSelectedOption("Radio Selection 3")}
           />
         </div>
       </main>
