@@ -1,9 +1,12 @@
+"use client"
+
 import Image from "next/image";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Close from "@icons/Close";
 import Check from "@icons/Check";
 import Trash from "@icons/Trash";
+import Dropzone from "@components/dropzone";
 
 export default function Home() {
   return (
@@ -29,6 +32,8 @@ export default function Home() {
             <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
             <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+
+            <Dropzone/>
       </main>
     </div>
   );
