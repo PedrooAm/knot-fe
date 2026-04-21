@@ -1,4 +1,4 @@
-import type { RadioButtonProps } from "./types";
+import type { RadioButtonProps } from "../type/componets/radio-types";
 
 const RadioButton = ({
   checked = false,
@@ -11,7 +11,7 @@ const RadioButton = ({
         type="button"
         onClick={onChange}
         aria-pressed={checked}
-        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#BDBDBD]"
+      className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-[#BDBDBD] active:scale-105"
       >
         {checked && (
           <span className="h-2.5 w-2.5 rounded-full bg-[#4D8EF7]" />

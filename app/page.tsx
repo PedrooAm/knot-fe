@@ -1,9 +1,9 @@
 "use client";
 
-import Input from "@components/input";
+import { useState } from "react";
+import Input from "@/src/components/components/input"
 import RadioButton from "@components/radio-button";
 import Dropdown from "@components/dropdown";
-import { useState } from "react";
 
 export default function Home() {
   const [selectedOption, setSelectedOption] = useState("Radio Selection 1");

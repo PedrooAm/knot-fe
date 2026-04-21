@@ -1,4 +1,4 @@
-import type { InputProps } from "./types";
+import type { InputProps } from "@/src/components/type/componets/types";
 
 const Input = ({
   label,
