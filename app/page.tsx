@@ -1,5 +1,5 @@
 import Image from "next/image";
-import Button from "@components/Button";
+import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Close from "@icons/Close";
 import Check from "@icons/Check";
@@ -28,7 +28,7 @@ export default function Home() {
             <Button variant={ButtonVariants.Reject} > <Close/> </Button>
             <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
-            <Button variant={ButtonVariants.DisabledTertiary} >Disabled Button</Button>
+            <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
       </main>
     </div>
   );

@@ -19,7 +19,7 @@
       }
     ],
     "paths": {
-    "@components/*": ["./src/components/buttons/*"],
+    "@components/*": ["./src/components/*"],
     "@type/*": ["./src/types/*"], 
     "@icons/*": ["./src/assets/svgs/*"],
     "@/*": ["./*"]

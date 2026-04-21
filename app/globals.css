@@ -5,7 +5,7 @@
   --foreground: #171717;
 
   --color-primary: #4D8EF7;
-  --color-secundary: #0F305A;
+  --color-secondary: #0F305A;
 
   --color-check: #07A737;
   --color-close: #ff0000;
@@ -24,7 +24,7 @@
   @theme inline {
 
   --color-white: var(--color-white);
-  --color-secundary: var(--color-secundary);
+  --color-secondary: var(--color-secondary);
 
   --color-close-effect: var(--color-close-effect);
   --color-check-effect: var(--color-check-effect);
