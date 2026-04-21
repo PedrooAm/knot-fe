@@ -21,9 +21,9 @@ const variantStyles: Record<ButtonVariants, string> = {
     px-4 py-2 
     disabled:text-ui-disabled-text disabled:cursor-not-allowed
   `,
-  accept: "bg-check text-white enabled:hover:bg-check-effect enabled:active:scale-95 p-2.5 disabled:opacity-50 disabled:cursor-not-allowed",
-  reject: "bg-close text-white enabled:hover:bg-close-effect enabled:active:scale-95 p-2.5 disabled:opacity-50 disabled:cursor-not-allowed",
-  trash: "bg-transparent enabled:hover:text-close-effect enabled:active:scale-95 p-2.5 disabled:opacity-50 disabled:cursor-not-allowed",
+  accept: "bg-check text-white enabled:hover:bg-check-effect enabled:active:scale-95 p-2.5 ",
+  reject: "bg-close text-white enabled:hover:bg-close-effect enabled:active:scale-95 p-2.5 ",
+  trash: "bg-transparent enabled:hover:text-close-effect enabled:active:scale-95 p-2.5 ",
 };
 
 const Button: FC<ButtonType> = ({ children, variant = ButtonVariants.Primary, disabled, ...props }) => {
