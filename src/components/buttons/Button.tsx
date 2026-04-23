@@ -37,10 +37,7 @@ const Button: FC<ButtonType> = ({ children, variant = ButtonVariants.Primary, di
         ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
       `}
     >
-      {variant === "accept" && <Check className="inline-block mr-2" size={16} />}
-      {variant === "reject" && <X className="inline-block mr-2" size={16} />}
-      {variant === "Trash" && <Trash2 className="inline-block mr-2" size={16} />}
-      {children}
+    {children}
     </button>
   );
 };
