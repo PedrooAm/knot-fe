@@ -19,13 +19,7 @@ export default function Home() {
             errorMessage="Error message informing me of a problemss"
           />
         </div>
-            <Button variant={ButtonVariants.Secondary}  >Secondary Button</Button>
-           <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
-            <Button variant={ButtonVariants.Accept}  > <Check/> </Button>
-            <Button variant={ButtonVariants.Reject} > <Close/> </Button>
-            <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
-
-            <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+          
       </main>
     </div>
   );
