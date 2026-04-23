@@ -1,11 +1,10 @@
-import type { InputProps } from "@types/components/types";
+import type { InputProps } from "@/src/types/components/types";
 
 const Input = ({
   label,
   placeholder,
   error = false,
   errorMessage = "Invalid field",
-  type = "text",
 }: InputProps) => {
   return (
     <div className="w-full">
@@ -15,7 +14,7 @@ const Input = ({
 
       <div className="relative">
         <input
-          type={type}
+          type="text"
           placeholder={placeholder}
           aria-invalid={error}
           className={`h-8 w-full box-border rounded-[7px] border-2 px-[11px] text-sm text-[#555] outline-none transition-all duration-200 ease-in-out ${
