@@ -24,7 +24,7 @@ export default function Home() {
         </div>
             <Button variant={ButtonVariants.Secondary}  >Secondary Button</Button>
            <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
-            <Button variant={ButtonVariants.Accept}  > <Check/> </Button>
+            <Button variant={ButtonVariants.Accept} > <Check/> </Button>
             <Button variant={ButtonVariants.Reject} > <Close/> </Button>
             <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
