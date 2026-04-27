@@ -14,7 +14,6 @@ export default function Login() {
                         <Logo />
                     </div>
                     
-                   
                     <form className="space-y-4">
                         <div>
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
