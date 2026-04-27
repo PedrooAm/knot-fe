@@ -1,4 +1,4 @@
-import { User } from "../types/interfaces/user";
+import  type { User } from "../types/user";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL;
 
