@@ -1,4 +1,5 @@
-import type { InputProps } from "@/src/types/components/types";
+import type { InputProps } from "@type/components/input";
+import ErrorIcon from "@components/input/ErrorIcon";
 
 const Input = ({
   label,
@@ -25,20 +26,9 @@ const Input = ({
         />
 
         {error && (
-          <svg
-            className="absolute right-[10px] top-1/2 h-[14px] w-[14px] -translate-y-1/2"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <circle cx="12" cy="12" r="10" fill="#FF383C" />
-            <path
-              d="M12 7v6M12 17h.01"
-              stroke="#fff"
-              strokeWidth="2"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </svg>
+          <div className="absolute right-[10px] top-1/2 -translate-y-1/2">
+            <ErrorIcon />
+          </div>
         )}
       </div>
 
