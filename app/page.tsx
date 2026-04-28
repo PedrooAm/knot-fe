@@ -10,18 +10,6 @@ export default function Home() {
             placeholder="Type Here"
           />
         </div>
-<<<<<<< HEAD
-=======
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant={ButtonVariants.Primary}>Primary button</Button>
-          
-        </div>
-            <Button variant={ButtonVariants.Secondary}  >Secondary Button</Button>
-           <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
-            <Button variant={ButtonVariants.Accept} > <Check/> </Button>
-            <Button variant={ButtonVariants.Reject} > <Close/> </Button>
-            <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
->>>>>>> main
 
         <div className="space-y-3">
           <Input
