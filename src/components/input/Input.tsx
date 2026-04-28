@@ -1,5 +1,5 @@
 import type { InputProps } from "@type/components/input";
-import ErrorIcon from "@components/input/ErrorIcon";
+import ErrorIcon from "@icons/ErrorIcon";
 
 const Input = ({
   label,
