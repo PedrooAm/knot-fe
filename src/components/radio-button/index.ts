@@ -1,2 +1,2 @@
 export { default } from "./radio-button";
-export type { RadioButtonProps } from "../type/componets/radio-types";
+import type { RadioButtonProps } from "@type/components/radio-types";

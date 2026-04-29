@@ -1,8 +1,7 @@
 "use client";
-
 import { useState } from "react";
-import Input from "@/src/components/components/input"
 import RadioButton from "@components/radio-button";
+import Input from "@components/input"
 
 export default function Home() {
   const [selectedOption, setSelectedOption] = useState("option1");
@@ -45,6 +44,7 @@ export default function Home() {
             onChange={() => setSelectedOption("Radio Selection 3")}
           />
         </div>
+          
       </main>
     </div>
   );
