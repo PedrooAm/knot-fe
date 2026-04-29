@@ -29,7 +29,9 @@ export default function Home() {
             <Button variant={ButtonVariants.Reject} > <Close/> </Button>
             <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
-            <Button variant={ButtonVariants.Disabled}>Disabled Button</Button>
+            <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+            
+            <Toggle></Toggle>
       </main>
     </div>
   );
