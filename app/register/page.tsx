@@ -7,13 +7,14 @@ import Logo from "@icons/Logo";
 import { register } from "@services/authService";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import Input from "@components/input";
 
 export default function Register() {
     const router = useRouter();
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
         e.preventDefault();
         setError("");
         setIsLoading(true);
@@ -56,7 +57,7 @@ export default function Register() {
                     <form className="space-y-2" onSubmit={handleSubmit}>
                         <div className="flex flex-col gap-0.5">
                             <label htmlFor="name" className="text-[11px] font-semibold text-gray-600">Name</label>
-                            <input
+                            <Input
                                 name="name" 
                                 type="text"
                                 id="name"
@@ -68,7 +69,7 @@ export default function Register() {
 
                         <div className="flex flex-col gap-0.5">
                             <label htmlFor="email" className="text-[11px] font-semibold text-gray-600">Email</label>
-                            <input
+                            <Input
                                 name="email" 
                                 type="email"
                                 id="email"
@@ -80,7 +81,7 @@ export default function Register() {
 
                         <div className="flex flex-col gap-0.5">
                             <label htmlFor="password" className="text-[11px] font-semibold text-gray-600">Password</label>
-                            <input
+                            <Input
                                 name="password"
                                 type="password"
                                 id="password"
@@ -92,7 +93,7 @@ export default function Register() {
 
                         <div className="flex flex-col gap-0.5">
                             <label htmlFor="confirmPassword" className="text-[11px] font-semibold text-gray-600">Confirm Password</label>
-                            <input
+                            <Input
                                 name="confirmPassword"
                                 type="password"
                                 id="confirmPassword"

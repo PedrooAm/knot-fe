@@ -5,8 +5,9 @@ import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import  React, { useState } from "react";
 import { login } from "@services/authService";
+import Input from "@components/input/Input";
 
 export default function Login() {
     const router = useRouter();
@@ -18,7 +19,7 @@ export default function Login() {
         setFormData({ ...formData, [e.target.id]: e.target.value });
     };
 
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
         e.preventDefault();
         setIsLoading(true);
         setError("");
@@ -54,7 +55,7 @@ export default function Login() {
                     <form className="space-y-3" onSubmit={handleSubmit}>
                         <div className="space-y-1">
                             <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
-                            <input
+                            <Input
                                 type="email"
                                 id="email"
                                 value={formData.email}
@@ -67,7 +68,7 @@ export default function Login() {
 
                         <div className="space-y-1">
                             <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
-                            <input
+                            <Input
                                 type="password"
                                 id="password"
                                 value={formData.password}
@@ -99,7 +100,6 @@ export default function Login() {
                     </div>
                 </div>
             </div>
-
             <div className="relative hidden bg-primary lg:block lg:h-screen">
                 <Image
                     src="/bc.jpg"
