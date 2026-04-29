@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Button from "@/src/components/buttons";
-import LoginBck from "@/src/components/buttons/assets/svgs/LoginBck";
+import Button from "@components/buttons";
+import {ButtonVariants, type ButtonType} from "@type/components/button";
 
 export default function Login() {
     return (
@@ -9,14 +9,6 @@ export default function Login() {
             <div className="flex w-full flex-col items-center justify-center bg-white px-8 lg:w-1/2">
                 <div className="w-full max-w-md space-y-8">
                     <div className="flex items-center gap-2 text-3xl font-bold text-slate-800">
-                        <Image 
-                            className="dark:invert" 
-                            src="/next.svg" 
-                            alt="Next.js logo"
-                            width={100}
-                            height={20}
-                            priority
-                        />
                         <span>Knot</span>
                     </div>
 
@@ -41,7 +33,7 @@ export default function Login() {
                             />
                         </div>
 
-                        <Button variant="primary" type="submit" className="w-full py-2.5">
+                        <Button variant={ButtonVariants.Primary} type="submit" className="w-full py-2.5">
                             Sign In
                         </Button>
                     </form>
@@ -59,8 +51,6 @@ export default function Login() {
             </div>
 
             <div className="relative hidden w-1/2 overflow-hidden lg:block">
-               
-                <LoginBck className="h-full w-full object-cover" />
                 
             </div>
        </div>

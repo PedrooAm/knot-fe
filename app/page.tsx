@@ -1,9 +1,13 @@
+<<<<<<< HEAD
 "use client";
 
 import { useState } from "react";
 import Input from "@/src/components/components/input"
 import RadioButton from "@components/radio-button";
 import Dropdown from "@components/dropdown";
+=======
+import Input from "@components/input"
+>>>>>>> main
 
 export default function Home() {
   const [selectedOption, setSelectedOption] = useState("Radio Selection 1");
@@ -26,6 +30,7 @@ export default function Home() {
             errorMessage="Error message informing me of a problemss"
           />
         </div>
+<<<<<<< HEAD
 
         <div className="flex flex-col gap-3">
           <RadioButton
@@ -53,6 +58,9 @@ export default function Home() {
             { label: "Dropdown option 3", value: "Dropdown option 3" }
           ]}
         />
+=======
+          
+>>>>>>> main
       </main>
     </div>
   );

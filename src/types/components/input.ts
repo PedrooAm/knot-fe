@@ -4,5 +4,4 @@ export interface InputProps {
   placeholder?: string;
   error?: boolean;
   errorMessage?: string;
-  type?: HTMLInputTypeAttribute;
 }

@@ -3,9 +3,41 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  --color-primary: #4D8EF7;
+  --color-secondary: #0F305A;
+
+  --color-check: #07A737;
+  --color-close: #ff0000;
+
+  --color-white: #ffffff;
+  
+  --color-close-effect: #e90f0f;
+  --color-check-effect: #06a02b;
+  
+  --icon-bg: currentColor;
+  --color-ui-disabled-text: #BCBEC0;
+  --color-bg-disabled: #dddddb;
+  --color-ui-dark-blue: #0F305A;
 }
 
-@theme inline {
+  @theme inline {
+
+  --color-white: var(--color-white);
+  --color-secondary: var(--color-secondary);
+
+  --color-close-effect: var(--color-close-effect);
+  --color-check-effect: var(--color-check-effect);
+
+  --color-primary: var(--color-primary);
+  
+  --color-check: var(--color-check);
+  --color-close: var(--color-close);
+  --icon-bg: var(--icon-bg);
+  --color-ui-disabled-text: var(--color-ui-disabled-text);
+  --color-bg-disabled: var(--color-bg-disabled);
+  --color-ui-dark-blue: var(--color-ui-dark-blue);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
