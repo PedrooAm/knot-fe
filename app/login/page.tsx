@@ -1,6 +1,6 @@
 import Image from "next/image";
-import Button from "@components";
-import {ButtonVariants, ButtonSizes, ButtonType} from "@type";
+import Button from "@components/buttons";
+import {ButtonVariants,ButtonType} from "@type/components/button";
 
 export default function Login() {
     return (
