@@ -1,7 +1,7 @@
  'use client';
 import { useEffect, useState } from "react";
 import  type { User } from "../../src/types/user";
-import { getUsers } from "../../src/api/getUsers";
+import { getUsers } from "../../src/api/services/userService";
 
 export default function UserDashboard() {
   const [users, setUsers] = useState<User[]>([]);

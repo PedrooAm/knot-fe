@@ -1,48 +1,103 @@
+"use client";
 
 import Image from "next/image";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
+import { register } from "@services/authService";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 export default function Register() {
+    const router = useRouter();
+    const [error, setError] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
+
+    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        setError("");
+        setIsLoading(true);
+
+        const formData = new FormData(e.currentTarget);
+        const userData = Object.fromEntries(formData);
+
+        if (userData.password !== userData.confirmPassword) {
+            setError("Passwords do not match");
+            setIsLoading(false);
+            return;
+        }
+
+        try {
+            await register(userData);
+            router.push("/login?registered=true");
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : "Registration failed");
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     return (
-        <div className="flex h-screen w-full font-sans">
-            <div className="flex w-full flex-col items-center justify-center bg-white px-8 lg:w-1/2">
-                <div className="w-full max-w-md space-y-8">
-                    <div className="flex items-center gap-2 text-3xl font-bold text-slate-800">
-                        <Logo />
+        <div className="h-screen w-full overflow-hidden bg-white font-sans text-black lg:grid lg:grid-cols-2">
+            <div className="flex h-full w-full flex-col items-center justify-center pb-12 overflow-hidden px-4 sm:px-10 lg:px-16">
+                <div className="w-full max-w-sm">
+                    <div className="mb-4 flex justify-center">
+                        <div className="w-fit">
+                            <Logo />
+                        </div>
                     </div>
+
+                    {error && (
+                        <div className="mb-2 p-2 text-[10px] text-red-500 bg-red-50 border border-red-200 rounded-md">
+                            {error}
+                        </div>
+                    )}
                     
-                   
-                    <form className="space-y-4">
-                        <div>
-                            <label htmlFor="name" className="block text-sm font-medium text-gray-700">Name</label>
+                    <form className="space-y-2" onSubmit={handleSubmit}>
+                        <div className="flex flex-col gap-0.5">
+                            <label htmlFor="name" className="text-[11px] font-semibold text-gray-600">Name</label>
                             <input
+                                name="name" 
                                 type="text"
                                 id="name"
                                 required
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 outline-none"
+                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
                                 placeholder="your name"
                             />
                         </div>
-                           <div>
-                            <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
+
+                        <div className="flex flex-col gap-0.5">
+                            <label htmlFor="email" className="text-[11px] font-semibold text-gray-600">Email</label>
                             <input
+                                name="email" 
                                 type="email"
                                 id="email"
                                 required
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 outline-none"
+                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
                                 placeholder="you@example.com"
                             />
                         </div>
 
-                        <div>
-                            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
+                        <div className="flex flex-col gap-0.5">
+                            <label htmlFor="password" className="text-[11px] font-semibold text-gray-600">Password</label>
                             <input
+                                name="password"
                                 type="password"
                                 id="password"
                                 required
-                                className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:ring-blue-500 outline-none"
+                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
+                                placeholder="********"
+                            />
+                        </div>
+
+                        <div className="flex flex-col gap-0.5">
+                            <label htmlFor="confirmPassword" className="text-[11px] font-semibold text-gray-600">Confirm Password</label>
+                            <input
+                                name="confirmPassword"
+                                type="password"
+                                id="confirmPassword"
+                                required
+                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
                                 placeholder="********"
                             />
                         </div>
@@ -50,29 +105,30 @@ export default function Register() {
                         <Button 
                             variant={ButtonVariants.Primary} 
                             type="submit" 
-                            className="w-full py-3 text-base font-bold rounded-xl"
+                            className="mt-2 w-full rounded-lg py-2.5 text-sm font-bold shadow-md active:scale-[0.98] transition-transform"
+                            disabled={isLoading}
                         >
-                            Sign up
+                            {isLoading ? "Creating Account..." : "Sign up"}
                         </Button>
                     </form>
 
-                    <div className="text-center text-sm">
-                        <p className="text-slate-600">
+                    <div className="mt-2 text-center text-[11px]">
+                        <p className="text-slate-500">
                             Already have an account?{" "}
-                            <a href="#" className="font-semibold text-blue-500 hover:underline">Sign In</a>
+                            <a href="/login" className="font-bold text-primary hover:underline">Sign In</a>
                         </p>
                     </div>
                 </div>
             </div>
-            
-            <div className="hidden lg:flex lg:w-1/2 h-screen items-center justify-center bg-[#0f4fc4] overflow-hidden relative">
+
+            <div className="relative hidden lg:block h-full w-full bg-primary">
                 <Image
                     src="/bc.jpg"
                     alt="Background"
                     fill
-                    className="object-cover transform rotate-180"
+                    className="object-cover object-center lg:rotate-180"
                     priority
-                    quality={90}
+                    quality={100}
                 />
             </div>
         </div>
