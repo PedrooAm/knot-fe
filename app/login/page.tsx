@@ -6,7 +6,7 @@ import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
 import { useRouter } from "next/navigation";
 import  React, { useState } from "react";
-import { login } from "@services/authService";
+import { login } from "@/src/api/authService";
 import Input from "@components/input/Input";
 
 export default function Login() {
@@ -54,8 +54,8 @@ export default function Login() {
                 
                     <form className="space-y-3" onSubmit={handleSubmit}>
                         <div className="space-y-1">
-                            <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
                             <Input
+                                label="Email"
                                 type="email"
                                 id="email"
                                 value={formData.email}
@@ -67,8 +67,8 @@ export default function Login() {
                         </div>
 
                         <div className="space-y-1">
-                            <label htmlFor="password" className="block text-sm font-medium text-gray-700">Password</label>
                             <Input
+                                label="Password"
                                 type="password"
                                 id="password"
                                 value={formData.password}
@@ -91,7 +91,7 @@ export default function Login() {
 
                     <div className="mt-6 text-center text-sm">
                         <p className="text-slate-600">
-                            Don&apos;t have an account?{" "}
+                            Don't have an account?{" "}
                             <a href="/register" className="font-semibold text-primary hover:underline">Sign Up</a>
                         </p>
                         <a href="#" className="mt-2 inline-block font-semibold text-primary hover:underline">

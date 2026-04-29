@@ -22,7 +22,7 @@
     "@components/*": ["./src/components/*"],
     "@type/*": ["./src/types/*"], 
     "@icons/*": ["./src/assets/svgs/*"],
-    "@services/*": ["./src/api/services/*"], 
+    "@api/*": ["./src/api/*"], 
     "@/*": ["./*"]
       
     }

@@ -2,6 +2,7 @@ import ErrorIcon from "@icons/ErrorIcon";
 import { InputProps } from "@type/components/input";
 
 const Input = ({
+  label,
   placeholder,
   error = false,
   errorMessage = "Invalid field",
@@ -9,6 +10,14 @@ const Input = ({
 }: InputProps) => {
   return (
     <div className="w-full">
+      {label && (
+        <label 
+          htmlFor={props.id} 
+          className="mb-1 block text-[11px] font-semibold text-secondary"
+        >
+          {label}
+        </label>
+      )}
       <div className="relative">
         <input
           placeholder={placeholder}

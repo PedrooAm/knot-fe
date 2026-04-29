@@ -1,18 +1,23 @@
 "use client";
 
+import { useState } from "react"; 
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
-import { register } from "@services/authService";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
 import Input from "@components/input";
+import { register } from "@/src/api/authService";
 
 export default function Register() {
     const router = useRouter();
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
+
+    const validatePassword = (password: string) => {
+        const regex = /^(?=.*[A-Z])(?=.*\d).{8,}$/;
+        return regex.test(password);
+    };
 
     const handleSubmit = async (e: React.ChangeEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -21,9 +26,16 @@ export default function Register() {
 
         const formData = new FormData(e.currentTarget);
         const userData = Object.fromEntries(formData);
+        const password = userData.password as string;
 
         if (userData.password !== userData.confirmPassword) {
-            setError("Passwords do not match");
+            setError("Passwords do not match.");
+            setIsLoading(false);
+            return;
+        }
+
+        if (!validatePassword(password)) {
+            setError("Password must be at least 8 characters, include one uppercase letter and one number.");
             setIsLoading(false);
             return;
         }
@@ -31,89 +43,86 @@ export default function Register() {
         try {
             await register(userData);
             router.push("/login?registered=true");
-        } catch (err: unknown) {
-            setError(err instanceof Error ? err.message : "Registration failed");
+        } catch (err: any) {
+            setError(err.message);
         } finally {
             setIsLoading(false);
         }
     };
 
     return (
-        <div className="h-screen w-full overflow-hidden bg-white font-sans text-black lg:grid lg:grid-cols-2">
-            <div className="flex h-full w-full flex-col items-center justify-center pb-12 overflow-hidden px-4 sm:px-10 lg:px-16">
-                <div className="w-full max-w-sm">
-                    <div className="mb-4 flex justify-center">
+        /* Changed h-screen to min-h-screen and removed overflow-hidden */
+        <div className="min-h-screen w-full bg-white font-sans text-black lg:grid lg:grid-cols-2">
+            
+            {/* Form Side */}
+            <div className="flex w-full flex-col items-center justify-center px-4 py-8 sm:px-10 lg:px-16">
+                
+                {/* Changed -mt-16 to a smaller -mt-8 to keep it higher 
+                   but avoid pushing the footer off-screen 
+                */}
+                <div className="w-full max-w-sm -mt-8">
+                    
+                    {/* Logo: Reduced margin-bottom slightly (mb-4 to mb-3) */}
+                    <div className="mb-3 flex justify-center">
                         <div className="w-fit">
                             <Logo />
                         </div>
                     </div>
 
                     {error && (
-                        <div className="mb-2 p-2 text-[10px] text-red-500 bg-red-50 border border-red-200 rounded-md">
+                        <div className="mb-3 p-2 text-[10px] text-red-600 bg-red-50 border border-red-200 rounded-md">
                             {error}
                         </div>
                     )}
                     
                     <form className="space-y-2" onSubmit={handleSubmit}>
-                        <div className="flex flex-col gap-0.5">
-                            <label htmlFor="name" className="text-[11px] font-semibold text-gray-600">Name</label>
-                            <Input
-                                name="name" 
-                                type="text"
-                                id="name"
-                                required
-                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
-                                placeholder="your name"
-                            />
-                        </div>
+                        <Input
+                            label="Name"
+                            name="name" 
+                            type="text"
+                            id="name"
+                            required
+                            placeholder="your name"
+                        />
 
-                        <div className="flex flex-col gap-0.5">
-                            <label htmlFor="email" className="text-[11px] font-semibold text-gray-600">Email</label>
-                            <Input
-                                name="email" 
-                                type="email"
-                                id="email"
-                                required
-                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
-                                placeholder="you@example.com"
-                            />
-                        </div>
+                        <Input
+                            label="Email"
+                            name="email" 
+                            type="email"
+                            id="email"
+                            required
+                            placeholder="you@example.com"
+                        />
 
-                        <div className="flex flex-col gap-0.5">
-                            <label htmlFor="password" className="text-[11px] font-semibold text-gray-600">Password</label>
-                            <Input
-                                name="password"
-                                type="password"
-                                id="password"
-                                required
-                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
-                                placeholder="********"
-                            />
-                        </div>
+                        <Input
+                            label="Password"
+                            name="password"
+                            type="password"
+                            id="password"
+                            required
+                            placeholder="Min 8 chars, 1 uppercase, 1 number"
+                        />
 
-                        <div className="flex flex-col gap-0.5">
-                            <label htmlFor="confirmPassword" className="text-[11px] font-semibold text-gray-600">Confirm Password</label>
-                            <Input
-                                name="confirmPassword"
-                                type="password"
-                                id="confirmPassword"
-                                required
-                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm shadow-sm focus:border-primary focus:ring-1 focus:ring-blue-500/20 outline-none"
-                                placeholder="********"
-                            />
-                        </div>
+                        <Input
+                            label="Confirm Password"
+                            name="confirmPassword"
+                            type="password"
+                            id="confirmPassword"
+                            required
+                            placeholder="confirm your password"
+                        />
 
                         <Button 
                             variant={ButtonVariants.Primary} 
                             type="submit" 
-                            className="mt-2 w-full rounded-lg py-2.5 text-sm font-bold shadow-md active:scale-[0.98] transition-transform"
+                            className="mt-2 w-full rounded-lg py-2 text-sm font-bold shadow-md"
                             disabled={isLoading}
                         >
                             {isLoading ? "Creating Account..." : "Sign up"}
                         </Button>
                     </form>
 
-                    <div className="mt-2 text-center text-[11px]">
+                    <div className="mt-4 text-center text-sm">
                         <p className="text-slate-500">
                             Already have an account?{" "}
                             <a href="/login" className="font-bold text-primary hover:underline">Sign In</a>
@@ -122,7 +131,8 @@ export default function Register() {
                 </div>
             </div>
 
-            <div className="relative hidden lg:block h-full w-full bg-primary">
+            {/* Image Side: Kept h-screen for the background so it stays fixed */}
+            <div className="relative hidden lg:block h-screen w-full bg-primary sticky top-0">
                 <Image
                     src="/bc.jpg"
                     alt="Background"

@@ -20,7 +20,7 @@ export const apiClient = async (endpoint: string, options: RequestInit = {}) => 
         }
         
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `Error: ${response.status}`);
+        throw new Error(errorData.errors || `Error: ${response.status}`);
     }
 
     return response.json();
