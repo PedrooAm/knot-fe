@@ -51,18 +51,13 @@ export default function Register() {
     };
 
     return (
-        /* Changed h-screen to min-h-screen and removed overflow-hidden */
+        
         <div className="min-h-screen w-full bg-white font-sans text-black lg:grid lg:grid-cols-2">
             
-            {/* Form Side */}
             <div className="flex w-full flex-col items-center justify-center px-4 py-8 sm:px-10 lg:px-16">
                 
-                {/* Changed -mt-16 to a smaller -mt-8 to keep it higher 
-                   but avoid pushing the footer off-screen 
-                */}
                 <div className="w-full max-w-sm -mt-8">
                     
-                    {/* Logo: Reduced margin-bottom slightly (mb-4 to mb-3) */}
                     <div className="mb-3 flex justify-center">
                         <div className="w-fit">
                             <Logo />
@@ -131,7 +126,6 @@ export default function Register() {
                 </div>
             </div>
 
-            {/* Image Side: Kept h-screen for the background so it stays fixed */}
             <div className="relative hidden lg:block h-screen w-full bg-primary sticky top-0">
                 <Image
                     src="/bc.jpg"
