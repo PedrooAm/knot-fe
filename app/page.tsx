@@ -1,65 +1,39 @@
 import Input from "@components/input"
 import Checkbox from "@components/checkboxs/checkbox";
-import { ButtonSizes, ButtonVariants } from "@/src/types/components/button";
-import Close from "@icons/close";
-import Check from "@icons/check";
-import Trash from "@icons/trash";
+import { ButtonVariants } from "@type/components/button";
+import Button from "@components/buttons";
+import Close from "@icons/Close";
+import Trash from "@icons/Trash";
+import Check from "@icons/Check";
 
 
 export default function Home() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-6">
-      <main className="w-full max-w-md space-y-8">
-        <div className="space-y-3">
-          <Input
-            label="Input Text Label"
-            placeholder="Type Here"
-          />
-        </div>
+    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans ">
+      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white sm:items-start">
 
-        <div className="space-y-3">
-          <Input
-            label="Input Text Label"
-            placeholder="Typing |"
-            error={true}
-            errorMessage="Error message informing me of a problemss"
-          />
+        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
+          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
+            Knot
+          </h1>
+          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
+
+          </p>
+        </div>
         <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant={ButtonVariants.primary}>Primary button</Button>
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-      
+          <Button variant={ButtonVariants.Primary}>Primary button</Button>
 
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
         </div>
-            <Button variant={ButtonVariants.secondary} size={ButtonSizes.small}>Secondary Button</Button>
-           <Button variant={ButtonVariants.tertiary}>Tertiary Button</Button>
-            <Button variant={ButtonVariants.accept}> <Check/> </Button>
-            <Button variant={ButtonVariants.reject}> <Close/> </Button>
-            <Button variant={ButtonVariants.trash}> <Trash/> </Button>
-            <Button variant={ButtonVariants.disabled}>Disabled Button</Button>
+            <Button variant={ButtonVariants.Secondary}  >Secondary Button</Button>
+           <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
+            <Button variant={ButtonVariants.Accept}  > <Check/> </Button>
+            <Button variant={ButtonVariants.Reject} > <Close/> </Button>
+            <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
 
-            <Checkbox label="checkbox" />
+            <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+
+          <Checkbox label="Accept terms and conditions" />
+          
       </main>
     </div>
   );

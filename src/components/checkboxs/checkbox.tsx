@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Check from "@icons/check";
+import Check from "@icons/Check";
 
 const Checkbox =({ label , initialValue = false})=>{
     const [checked, setChecked] = useState(initialValue);
