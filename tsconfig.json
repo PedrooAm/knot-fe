@@ -19,9 +19,11 @@
       }
     ],
     "paths": {
-      "@components/*": ["./src/components/*"],
-      "@icons/*": ["./src/assets/svgs/*"],
-      "@/*": ["./*"]
+    "@components/*": ["./src/components/*"],
+    "@type/*": ["./src/types/*"], 
+    "@icons/*": ["./src/assets/svgs/*"],
+    "@/*": ["./*"]
+      
     }
     
   },
