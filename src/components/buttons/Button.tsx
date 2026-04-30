@@ -1,9 +1,9 @@
 import { FC } from "react";
-import { ButtonType, ButtonVariants } from "@type/components/button";
+import { type ButtonType, ButtonVariants } from "@type/components/button";
 
 const variantStyles: Record<ButtonVariants, string> = {
   primary: `
-    bg-primary text-color-white border border-primary 
+    bg-primary text-white border border-primary 
     enabled:hover:bg-transparent enabled:hover:text-primary 
     enabled:active:scale-95 px-8 py-2.5
     disabled:bg-bg-disabled disabled:text-ui-disabled-text disabled:border-bg-disabled disabled:cursor-not-allowed
@@ -37,7 +37,7 @@ const Button: FC<ButtonType> = ({ children, variant = ButtonVariants.Primary, di
         ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}
       `}
     >
-      {children}
+    {children}
     </button>
   );
 };
