@@ -33,7 +33,9 @@ export default function Home() {
 
             <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
 
-            <Dropzone/>
+            <Dropzone onFileDrop={(files) =>{console.log("files dropped",files);
+              
+            }}/>
       </main>
     </div>
   );
