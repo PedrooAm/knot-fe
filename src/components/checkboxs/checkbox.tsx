@@ -3,15 +3,35 @@
 import { useState } from "react";
 import Check from "@icons/Check";
 
-const Checkbox =({ label , initialValue = false})=>{
+const Checkbox = ({ label, initialValue = false, ...props }) => {
     const [checked, setChecked] = useState(initialValue);
 
-    return(
-        <div className="flex items-center space-x-2 cursor-pointer" onClick={() => setChecked(!checked)}>
-            <div className={`w-5 h-5 border-2 border-gray-400 rounded ${checked ? 'bg-blue-500 border-blue-500' : 'bg-white'}`}>
-                {checked && <Check/>}
+    return (
+        <div 
+            className="flex items-center space-x-2 cursor-pointer select-none" 
+            onClick={() => setChecked(!checked)}
+        >
+            <div className={`
+                flex items-center justify-center /* Centering logic */
+                w-5 h-5 border-2 rounded transition-colors
+                ${checked ? 'bg-primary border-primary' : 'bg-white border-gray-400'}
+            `}>
+                {checked && (
+                    <div className="flex items-center justify-center text-white">
+                        <Check />
+                    </div>
+                )}
             </div>
-            <span className="text-gray-700">{label}</span>
+            
+            {label && <span className="text-secondary">{label}</span>}
+            
+            <input 
+                type="checkbox" 
+                className="hidden" 
+                checked={checked} 
+                readOnly 
+                {...props} 
+            />
         </div>
     );
 };
