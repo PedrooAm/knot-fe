@@ -1,12 +1,7 @@
 "use client";
 import { useState } from "react";
 import RadioButton from "@components/radio-button";
-<<<<<<< HEAD
 import Input from "@components/input"
-=======
-import Dropdown from "@components/dropdown";
-import Input from "@components/input";
->>>>>>> feat/dropdown
 
 export default function Home() {
   const [selectedOption, setSelectedOption] = useState("Radio Selection 1");
@@ -47,19 +42,7 @@ export default function Home() {
             onChange={() => setSelectedOption("Radio Selection 3")}
           />
         </div>
-<<<<<<< HEAD
           
-=======
-
-        <Dropdown
-          placeholder="Dropdown option"
-          options={[
-            { label: "Dropdown option 1", value: "Dropdown option 1" },
-            { label: "Dropdown option 2", value: "Dropdown option 2" },
-            { label: "Dropdown option 3", value: "Dropdown option 3" }
-          ]}
-        />
->>>>>>> feat/dropdown
       </main>
     </div>
   );
