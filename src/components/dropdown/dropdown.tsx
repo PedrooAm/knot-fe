@@ -1,8 +1,7 @@
 "use client";
-
 import { useState } from "react";
 import Arrow from "@components/buttons/assets/svgs/arrow";
-import type { DropdownProps } from "../type/componets/dropdown-types";
+import type { DropdownProps } from "@type/components/dropdown";
 
 const Dropdown = ({
   placeholder = "Select here",

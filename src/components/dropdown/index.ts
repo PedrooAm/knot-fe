@@ -1,2 +1,2 @@
-export { default } from "./dropdown";
-export type { DropdownProps, DropdownOption } from "../type/componets/dropdown-types";
+export { default } from "./Dropdown";
+export type { DropdownProps, DropdownOption } from "@type/components/dropdown";
