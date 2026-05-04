@@ -2,6 +2,7 @@
 import { useState } from "react";
 import RadioButton from "@components/radio-button";
 import Input from "@components/input"
+import Dropdown from "@components/dropdown";
 
 export default function Home() {
   const [selectedOption, setSelectedOption] = useState("Radio Selection 1");
@@ -41,6 +42,14 @@ export default function Home() {
             checked={selectedOption === "Radio Selection 3"}
             onChange={() => setSelectedOption("Radio Selection 3")}
           />
+        <Dropdown
+          placeholder="Dropdown option"
+          options={[
+            { label: "Dropdown option 1", value: "Dropdown option 1" },
+            { label: "Dropdown option 2", value: "Dropdown option 2" },
+            { label: "Dropdown option 3", value: "Dropdown option 3" }
+          ]}
+        />
         </div>
           
       </main>
