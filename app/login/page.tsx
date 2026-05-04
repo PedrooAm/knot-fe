@@ -6,7 +6,7 @@ import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
 import { useRouter } from "next/navigation";
 import  React, { useState } from "react";
-import { login } from "@/src/api/authService";
+import { login } from "@api/authService";
 import Input from "@components/input/Input";
 
 export default function Login() {

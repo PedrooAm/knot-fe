@@ -7,7 +7,7 @@ import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
 import Input from "@components/input";
-import { register } from "@/src/api/authService";
+import { register } from "@api/authService";
 
 export default function Register() {
     const router = useRouter();
