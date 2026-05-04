@@ -1,4 +1,4 @@
-import type { RadioButtonProps } from "@type/components/radio-types";
+import type { RadioButtonProps } from "@type/components/radio";
 
 const RadioButton = ({
   checked = false,
