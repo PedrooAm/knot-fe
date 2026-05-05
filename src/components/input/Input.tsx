@@ -6,17 +6,22 @@ const Input = ({
   placeholder,
   error = false,
   errorMessage = "Invalid field",
+  ...props
 }: InputProps) => {
   return (
     <div className="w-full">
-      <label className="mb-1.5 block text-[11px] text-[#666666]">
-        {label}
-      </label>
-
+      {label && (
+        <label 
+          htmlFor={props.id} 
+          className="mb-1 block text-[11px] font-semibold text-secondary"
+        >
+          {label}
+        </label>
+      )}
       <div className="relative">
         <input
-          type="text"
           placeholder={placeholder}
+          {...props}
           aria-invalid={error}
           className={`h-8 w-full box-border rounded-[7px] border-2 px-[11px] text-sm text-[#555] outline-none transition-all duration-200 ease-in-out ${
             error
