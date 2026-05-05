@@ -1,9 +1,4 @@
-import Image from "next/image";
-import Button from "@components/buttons";
-import  { ButtonVariants ,type ButtonType } from "@type/components/button";
-import Close from "@icons/Close";
-import Check from "@icons/Check";
-import Trash from "@icons/Trash";
+import Input from "@components/input/Input";
 
 export default function Home() {
   return (
@@ -18,17 +13,7 @@ export default function Home() {
        
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button variant={ButtonVariants.Primary}>Primary button</Button>
-          
-        </div>
-            <Button variant={ButtonVariants.Secondary}  >Secondary Button</Button>
-           <Button variant={ButtonVariants.Tertiary} >Tertiary Button</Button>
-            <Button variant={ButtonVariants.Accept} > <Check/> </Button>
-            <Button variant={ButtonVariants.Reject} > <Close/> </Button>
-            <Button variant={ButtonVariants.Trash} > <Trash/> </Button>
-
-            <Button variant={ButtonVariants.Secondary} disabled>Disabled Button</Button>
+            <Input label="Email" placeholder="Enter your email"  />
       </main>
     </div>
   );
