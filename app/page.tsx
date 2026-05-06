@@ -1,4 +1,5 @@
-import Input from "@components/input/Input";
+import Checkbox from "@components/checkbox";
+
 
 export default function Home() {
   return (
@@ -13,7 +14,7 @@ export default function Home() {
        
           </p>
         </div>
-            <Input label="Email" placeholder="Enter your email"  />
+       <Checkbox label="Example Checkbox" initialValue={true} />
       </main>
     </div>
   );
