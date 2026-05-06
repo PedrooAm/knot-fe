@@ -1,8 +1,11 @@
 "use client";
 
-import Dropdown from "@components/dropdown";
+import { useState } from "react";
+import RadioButton from "@components/radio";
 
 export default function Home() {
+  const [selectedOption, setSelectedOption] = useState("Radio Selection 1");
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans">
       <main className="flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 py-32 px-16 bg-white sm:items-start">
@@ -12,14 +15,22 @@ export default function Home() {
             Knot
           </h1>
         </div>
-        <div className="w-full max-w-sm">
-          <Dropdown
-            placeholder="Dropdown option"
-            options={[
-              { label: "Dropdown option 1", value: "Dropdown option 1" },
-              { label: "Dropdown option 2", value: "Dropdown option 2" },
-              { label: "Dropdown option 3", value: "Dropdown option 3" }
-            ]}
+
+        <div className="flex flex-col gap-3">
+          <RadioButton
+            label="Radio Selection 1"
+            checked={selectedOption === "Radio Selection 1"}
+            onChange={() => setSelectedOption("Radio Selection 1")}
+          />
+          <RadioButton
+            label="Radio Selection 2"
+            checked={selectedOption === "Radio Selection 2"}
+            onChange={() => setSelectedOption("Radio Selection 2")}
+          />
+          <RadioButton
+            label="Radio Selection 3"
+            checked={selectedOption === "Radio Selection 3"}
+            onChange={() => setSelectedOption("Radio Selection 3")}
           />
         </div>
 
