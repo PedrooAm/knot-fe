@@ -3,6 +3,8 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --offwhite: #F2F2F7;
+  --grey:      #CCCCCC;
 
   --color-primary: #4D8EF7;
   --color-secondary: #0F305A;
@@ -11,7 +13,8 @@
   --color-close: #ff0000;
 
   --color-white: #ffffff;
-  
+
+  --color-gray:#666666;
   --color-close-effect: #e90f0f;
   --color-check-effect: #06a02b;
   
@@ -33,12 +36,15 @@
   
   --color-check: var(--color-check);
   --color-close: var(--color-close);
+  --color-gray: var(--color-gray);
   --icon-bg: var(--icon-bg);
   --color-ui-disabled-text: var(--color-ui-disabled-text);
   --color-bg-disabled: var(--color-bg-disabled);
   --color-ui-dark-blue: var(--color-ui-dark-blue);
 
   --color-background: var(--background);
+  --color-offwhite: var(--offwhite);
+  --color-grey: var(--grey);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
