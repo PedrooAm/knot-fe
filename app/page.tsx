@@ -12,8 +12,6 @@ export default function Home() {
             Knot
           </h1>
         </div>
-
-        {/* Seção do Dropdown */}
         <div className="w-full max-w-sm">
           <Dropdown
             placeholder="Dropdown option"

@@ -1,11 +1,12 @@
 "use client";
 
-interface ArrowProps {
+const Arrow = ({
+  color = "currentColor",
+  className = "",
+}: {
   color?: string;
   className?: string;
-}
-
-const Arrow = ({ color = "currentColor", className = "" }: ArrowProps) => {
+}) => {
   return (
     <svg
       width="12"

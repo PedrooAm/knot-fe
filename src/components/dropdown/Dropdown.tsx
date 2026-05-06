@@ -21,16 +21,16 @@ const Dropdown = ({
         onClick={() => setIsOpen(!isOpen)}
         className={`flex h-8 w-full items-center justify-between px-[11px] text-sm outline-none transition-all duration-200 ease-in-out ${
           isOpen
-            ? "rounded-t-[7px] rounded-b-none border-2 border-[#4D8EF7]"
+             ? "rounded-t-[7px] rounded-b-none border-2 border-primary" 
             : selectedOption
-              ? "rounded-[7px] border-2 border-[#0F305A]"
-              : "rounded-[7px] border-2 border-[#CCCCCC]"
-        } ${selectedOption ? "text-[#0F305A]" : "text-[#D9D9D9]"}`}
+              ? "rounded-[7px] border-2 border-secondary" 
+              :"rounded-[7px] border-2 border-ui-disabled-text"
+        } ${selectedOption ? "text-secondary" : "text-ui-disabled-text"}`}
       >
         <span>{selectedLabel}</span>
 
         <Arrow
-          color={selectedOption ? "#0F305A" : "#D9D9D9"}
+          color={selectedOption ? "var(--color-secondary)" : "var(--color-ui-disabled-text)"}
           className={`transition-transform duration-200 ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}
