@@ -1,5 +1,5 @@
-import Checkbox from "@components/checkbox";
 
+import Toggle from "@components/toggle";
 
 export default function Home() {
   return (
@@ -14,7 +14,7 @@ export default function Home() {
        
           </p>
         </div>
-       <Checkbox label="Example Checkbox" initialValue={true} />
+            <Toggle label="Enable notifications" />
       </main>
     </div>
   );
