@@ -1,4 +1,4 @@
-"use client";
+"@iCons";
 import { useState } from "react";
 import Arrow from "@/src/assets/svgs/Arrow";
 import type { DropdownProps } from "@type/components/dropdown";
@@ -53,9 +53,9 @@ const Dropdown = ({
                 }}
                 className={`w-full px-[11px] py-2 text-left text-sm transition-colors ${
                   isSelected
-                    ? "bg-[#4D8EF7] text-white"
-                    : "bg-white text-[#333333] hover:bg-[#4D8EF7] hover:text-white"
-                } ${!isLast ? "border-b-2 border-[#D9D9D9]" : ""}`}
+                   ? "bg-primary text-white"
+                    : "bg-white text-foreground hover:bg-primary hover:text-white"
+                } ${!isLast ? "border-b-2 border-bg-disabled" : ""}`}
               >
                 {option.label}
               </button>
