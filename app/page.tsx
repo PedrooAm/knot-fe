@@ -18,7 +18,7 @@ export default function Home() {
 
         <div className="w-full max-w-sm">
           <Dropdown
-            placeholder="Dropdown option"
+            placeholder="Dropdown default"
             options={[
               { label: "Dropdown option 1", value: "option1" },
               { label: "Dropdown option 2", value: "option2" },
