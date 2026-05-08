@@ -1,4 +1,4 @@
-"@iCons";
+"@icons/Arrow";
 import { useState } from "react";
 import Arrow from "@/src/assets/svgs/Arrow";
 import type { DropdownProps } from "@type/components/dropdown";
@@ -38,7 +38,7 @@ const Dropdown = ({
       </button>
 
       {isOpen && (
-        <div className="overflow-hidden rounded-b-[7px] border-x-2 border-b-2 border-[#4D8EF7] bg-white">
+        <div className="overflow-hidden rounded-b-[7px] border-x-2 border-b-2 border-primary bg-white">
           {options.map((option, index) => {
             const isSelected = selectedOption === option.value;
             const isLast = index === options.length - 1;

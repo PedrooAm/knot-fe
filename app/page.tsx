@@ -1,8 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Dropdown from "@components/dropdown";
 
 export default function Home() {
+  // Criamos um estado para guardar a opção selecionada
+  const [selected, setSelected] = useState<string | undefined>(undefined);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans">
       <main className="flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 py-32 px-16 bg-white sm:items-start">
@@ -12,16 +16,18 @@ export default function Home() {
             Knot
           </h1>
         </div>
+
         <div className="w-full max-w-sm">
           <Dropdown
             placeholder="Dropdown option"
             options={[
-              { label: "Dropdown option 1", value: "Dropdown option 1" },
-              { label: "Dropdown option 2", value: "Dropdown option 2" },
-              { label: "Dropdown option 3", value: "Dropdown option 3" }
-            ]} selectedValue={null} onChange={function (value: string): void {
-              throw new Error("Function not implemented.");
-            } }          />
+              { label: "Dropdown option 1", value: "option1" },
+              { label: "Dropdown option 2", value: "option2" },
+              { label: "Dropdown option 3", value: "option3" }
+            ]}
+            selectedValue={selected}
+            onChange={(value) => setSelected(value)}
+          />
         </div>
 
       </main>
