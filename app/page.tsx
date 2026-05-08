@@ -19,8 +19,9 @@ export default function Home() {
               { label: "Dropdown option 1", value: "Dropdown option 1" },
               { label: "Dropdown option 2", value: "Dropdown option 2" },
               { label: "Dropdown option 3", value: "Dropdown option 3" }
-            ]}
-          />
+            ]} selectedValue={null} onChange={function (value: string): void {
+              throw new Error("Function not implemented.");
+            } }          />
         </div>
 
       </main>
