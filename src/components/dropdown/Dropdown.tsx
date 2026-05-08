@@ -1,6 +1,5 @@
-"@icons/Arrow";
 import { useState } from "react";
-import Arrow from "@/src/assets/svgs/Arrow";
+import Arrow from "@icons/Arrow";
 import type { DropdownProps } from "@type/components/dropdown";
 
 const Dropdown = ({

@@ -4,7 +4,6 @@ import { useState } from "react";
 import Dropdown from "@components/dropdown";
 
 export default function Home() {
-  // Criamos um estado para guardar a opção selecionada
   const [selected, setSelected] = useState<string | undefined>(undefined);
 
   return (
