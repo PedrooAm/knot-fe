@@ -15,6 +15,8 @@ const Dropdown = ({
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [isHovered, setIsHovered] = useState(false);
 
+  const [selected, setSelected] = useState<string | undefined>(selectedValue);
+
   const selectedLabel =
     options.find((option) => option.value === selectedOption)?.label ??
     (isHovered ? "Dropdown focus" : placeholder);

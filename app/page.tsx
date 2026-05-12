@@ -1,6 +1,4 @@
 "use client";
-
-import { useState } from "react";
 import Dropdown from "@components/dropdown";
 
 export default function Home() {
@@ -24,7 +22,8 @@ export default function Home() {
               { label: "Dropdown option 3", value: "option3" }
             ]} onChange={function (value: string): void {
               throw new Error("Function not implemented.");
-            } }          />
+            } }       
+               />
         </div>
 
       </main>
