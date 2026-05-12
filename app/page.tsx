@@ -1,20 +1,14 @@
-import Dropzone from "@components/dropzone";
+import Event from "@/src/event/Event"; // O componente do formulário que estivemos a fazer
 
-export default function Home() {
+export default function Page() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans ">
-      
-      
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            Knot
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-       
-          </p>
+    <div className="min-h-screen bg-offwhite">
+      {/* 2. O conteúdo da página */}
+      <main className="py-10">
+        <div className="mx-auto max-w-3xl px-6 mb-4">
         </div>
-            <Dropzone  />
-  
+        <Event />
+      </main>
     </div>
   );
 }
