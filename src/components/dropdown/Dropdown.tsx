@@ -76,7 +76,7 @@ const Dropdown = ({
                 } ${
                   !isLast ? "border-b-2 border-ui-disabled-text" : ""
                 }`}
-              >
+              > 
                 {option.label}
               </button>
             );
