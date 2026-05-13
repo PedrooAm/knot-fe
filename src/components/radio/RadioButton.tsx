@@ -1,19 +1,6 @@
 "use client";
-import { createContext, useContext, useState, ReactNode } from "react";
-
-const RadioContext = createContext<{
-  selected: string | null;
-  setSelected: (val: string) => void;
-} | null>(null);
-
-export const RadioGroup = ({ children }: { children: ReactNode }) => {
-  const [selected, setSelected] = useState<string | null>("Radio Selection 1");
-  return (
-    <RadioContext.Provider value={{ selected, setSelected }}>
-      <div className="flex flex-col gap-3">{children}</div>
-    </RadioContext.Provider>
-  );
-};
+import { useContext } from "react";
+import { RadioContext } from "./RadioGroup"; 
 
 const RadioButton = ({ label }: { label: string }) => {
   const context = useContext(RadioContext);
@@ -29,14 +16,14 @@ const RadioButton = ({ label }: { label: string }) => {
       <button
         type="button"
         onClick={() => context.setSelected(label)}
-        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-bg-disabled transition-all active:scale-105"
+        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-zinc-300 transition-all active:scale-105"
       >
         {isChecked && (
           <span className="h-2.5 w-2.5 rounded-full bg-primary" />
         )}
       </button>
       
-      <span className="text-sm text-foreground">{label}</span>
+      <span className="text-sm text-secondary font-medium">{label}</span>
     </label>
   );
 };
