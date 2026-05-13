@@ -27,6 +27,7 @@ export default function Login() {
         try {
             const data = await login(formData);
             localStorage.setItem("token", data.token);
+            localStorage.setItem("email", formData.email.toLowerCase());
             router.push("/main");
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Invalid credentials");
