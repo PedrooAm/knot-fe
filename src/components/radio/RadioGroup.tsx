@@ -1,17 +1,15 @@
 "use client";
-import { createContext, useContext, useState, ReactNode } from "react";
 
-export const RadioContext = createContext<{
-  selected: string | null;
-  setSelected: (val: string) => void;
-} | null>(null);
+import { ReactNode } from "react";
 
-export const RadioGroup = ({ children }: { children: ReactNode }) => {
-  const [selected, setSelected] = useState<string | null>("Radio Selection 1");
-  
+type RadioGroupProps = {
+  children: ReactNode;
+};
+
+export const RadioGroup = ({ children }: RadioGroupProps) => {
   return (
-    <RadioContext.Provider value={{ selected, setSelected }}>
-      <div className="flex flex-col gap-3">{children}</div>
-    </RadioContext.Provider>
+    <div className="flex flex-col gap-3">
+      {children}
+    </div>
   );
 };

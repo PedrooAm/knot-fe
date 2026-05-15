@@ -1,29 +1,42 @@
 "use client";
-import { useContext } from "react";
-import { RadioContext } from "./RadioGroup"; 
 
-const RadioButton = ({ label }: { label: string }) => {
-  const context = useContext(RadioContext);
-  
-  if (!context) {
-    throw new Error("RadioButton must be used within a RadioGroup.");
-  }
+type RadioButtonProps = {
+  label: string;
+  checked: boolean;
+  onChange: () => void;
+};
 
-  const isChecked = context.selected === label;
-
+const RadioButton = ({
+  label,
+  checked,
+  onChange,
+}: RadioButtonProps) => {
   return (
     <label className="inline-flex cursor-pointer items-center gap-2 group">
+
       <button
         type="button"
-        onClick={() => context.setSelected(label)}
-        className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-zinc-300 transition-all active:scale-105"
+        onClick={onChange}
+        aria-pressed={checked}
+        className={`
+          flex h-5 w-5 items-center justify-center
+          rounded-full border-2 transition-all active:scale-105
+          ${
+            checked
+              ? "border-primary"
+              : "border-zinc-300"
+          }
+        `}
       >
-        {isChecked && (
+        {checked && (
           <span className="h-2.5 w-2.5 rounded-full bg-primary" />
         )}
       </button>
-      
-      <span className="text-sm text-secondary font-medium">{label}</span>
+
+      <span className="text-sm font-medium text-secondary">
+        {label}
+      </span>
+
     </label>
   );
 };
