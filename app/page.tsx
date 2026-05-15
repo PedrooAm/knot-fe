@@ -1,8 +1,11 @@
 "use client";
 
 import Dropdown from "@components/dropdown";
+import { useState } from "react";
 
 export default function Home() {
+  const [selected, setSelected] = useState("");
+  
   return (
     <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans">
       <main className="flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 py-32 px-16 bg-white sm:items-start">
@@ -11,17 +14,18 @@ export default function Home() {
           <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black">
             Knot
           </h1>
-        </div>
+        </div>  
 
         <div className="w-full max-w-sm">
           <Dropdown
             placeholder="Dropdown default"
-            options={[
+            options={[ 
               { label: "Dropdown option 1", value: "option1" },
               { label: "Dropdown option 2", value: "option2" },
               { label: "Dropdown option 3", value: "option3" }
-            ]} onChange={function (value: string): void {
-              throw new Error("Function not implemented.");
+            ]}onChange={(value: string) => {
+              setSelected(value);
+              console.log(value);
             } }          />
         </div>
 
