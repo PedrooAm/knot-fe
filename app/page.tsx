@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { RadioGroup } from "@/src/components/radio/RadioGroup";
 import RadioButton from "@/src/components/radio/RadioButton";
 
 export default function Home() {
@@ -9,9 +8,8 @@ export default function Home() {
 
   return (
     <main className="flex min-h-screen items-center justify-center">
-
-      <RadioGroup>
-
+      
+      <div className="flex flex-col gap-3">
         <RadioButton
           label="Radio Selection 1"
           checked={selected === "Radio Selection 1"}
@@ -24,14 +22,12 @@ export default function Home() {
           onChange={() => setSelected("Radio Selection 2")}
         />
 
-         <RadioButton
+        <RadioButton
           label="Radio Selection 3"
           checked={selected === "Radio Selection 3"}
           onChange={() => setSelected("Radio Selection 3")}
         />
-
-      </RadioGroup>
-
+      </div>
     </main>
   );
 }

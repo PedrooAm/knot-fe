@@ -1,10 +1,6 @@
 "use client";
 
-type RadioButtonProps = {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-};
+import { RadioButtonProps } from "@/src/types/components/radio";
 
 const RadioButton = ({
   label,
@@ -12,31 +8,28 @@ const RadioButton = ({
   onChange,
 }: RadioButtonProps) => {
   return (
-    <label className="inline-flex cursor-pointer items-center gap-2 group">
-
+    <label className="inline-flex cursor-pointer items-center gap-5 group py-1">
       <button
         type="button"
         onClick={onChange}
         aria-pressed={checked}
         className={`
-          flex h-5 w-5 items-center justify-center
-          rounded-full border-2 transition-all active:scale-105
+          flex h-6 w-6 items-center justify-center
+          rounded-full border transition-all active:scale-105 bg-white
           ${
             checked
-              ? "border-primary"
-              : "border-zinc-300"
+              ? "border-zinc-200 shadow-md" 
+              : "border-zinc-300 shadow-sm"
           }
         `}
       >
         {checked && (
-          <span className="h-2.5 w-2.5 rounded-full bg-primary" />
+          <span className="h-3 w-3 rounded-full bg-blue-500" />
         )}
       </button>
-
-      <span className="text-sm font-medium text-secondary">
+      <span className="text-xl font-normal text-zinc-600 tracking-wide select-none">
         {label}
       </span>
-
     </label>
   );
 };
