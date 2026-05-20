@@ -28,7 +28,7 @@
 @theme inline {
   --color-white: var(--color-white);
   --color-secondary: var(--color-secondary);
-  --color-tertiary: var(--color-tertiary); /* Mapeamento para o Tailwind */
+  --color-tertiary: var(--color-tertiary); 
 
   --color-close-effect: var(--color-close-effect);
   --color-check-effect: var(--color-check-effect);
