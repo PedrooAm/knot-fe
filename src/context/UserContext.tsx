@@ -65,12 +65,11 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
       const userId = token ? parseJwtId(token) : null;
 
-      // Helper function to fetch participants for an array of events
       const fetchParticipantsForEventsList = async (events: EventType[]) => {
         if (!events || events.length === 0) return [];
         
         const participantPromises = events.map(event => {
-          // Robust mapping fallback to grab whichever ID casing the backend returned
+         
           const targetEventId = (event as any).id || (event as any).Id || (event as any).eventId || (event as any).EventId;
           
           if (!targetEventId) return Promise.resolve([]);

@@ -23,7 +23,6 @@ export const apiClient = async (endpoint: string, options: RequestInit = {}) => 
         throw new Error(errorData.errors || `Error: ${response.status}`);
     }
 
-    // 🌟 FIX: Read as raw text first to safely inspect empty response bodies
     const responseText = await response.text();
     return responseText ? JSON.parse(responseText) : {};
 };
