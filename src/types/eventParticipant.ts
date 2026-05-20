@@ -1,5 +1,5 @@
 export type eventParticipant = {
-   Id: string;
+    Id: string;
     HasAccepted: boolean;
     IsManager: boolean;
     UserId: string;

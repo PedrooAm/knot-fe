@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import Bell from "@icons/Bell";
-import UserIcon from "@icons/User";
-import BlueLogo from "@icons/BlueLogo";
+import { useState, useMemo, useEffect } from "react";
+import { getAbsoluteAssetUrl } from "@api/apiClient"; 
+import { updateInvitationStatus } from "@api/userService";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Input from "@components/input";
@@ -13,50 +12,124 @@ import Card from "@components/cards";
 import Navbar from "@components/navbar";
 
 export default function Home() {
-  const { currentUser, eventsList, participantsList, loading } = useUserContext();
+  const { currentUser, currentUserId, eventsList, loading } = useUserContext();
+ 
   const [activeTab, setActiveTab] = useState("all");
+  const [localEvents, setLocalEvents] = useState<any[]>([]);
+
+  const userId: string = String(currentUserId || "");
+
+  useEffect(() => {
+    if (!loading && !currentUserId) {
+      
+      window.location.href = "/login"; 
+    }
+  }, [currentUserId, loading]);
+
+  useEffect(() => {
+    if (!eventsList || !currentUserId) return;
+  
+    const savedActions = localStorage.getItem("event_invitation_choices");
+    const actionsMap = savedActions ? JSON.parse(savedActions) : {};
+
+    const mergedEvents = eventsList
+      .filter((event: any) => {
+        const idStr = String(event.id || event.Id || event._id || "");
+    
+        return actionsMap[idStr] !== "declined";
+      })
+      .map((event: any) => {
+        const idStr = String(event.id || event.Id || event._id || "");
+  
+        if (actionsMap[idStr] === "accepted") {
+          return {
+            ...event,
+            hasAccepted: true,
+            HasAccepted: true,
+          };
+        }
+        return event;
+      });
+
+    setLocalEvents(mergedEvents);
+  }, [eventsList, currentUserId]);
 
   const userName = currentUser?.name || "Guest";
-  const userId: string = String(currentUser?.id || "");
+
+  const handleInvitationUpdate = async (eventId: string, accept: boolean) => {
+    const targetId = String(eventId);
+
+    setLocalEvents((prevEvents) => {
+      if (!accept) {
+        return prevEvents.filter((e) => String(e.id || e.Id || e._id || "") !== targetId);
+      }
+      return prevEvents.map((e) => {
+        if (String(e.id || e.Id || e._id || "") === targetId) {
+          return {
+            ...e,
+            hasAccepted: true,
+            HasAccepted: true,
+          };
+        }
+        return e;
+      });
+    });
+
+    const savedActions = localStorage.getItem("event_invitation_choices");
+    const actionsMap = savedActions ? JSON.parse(savedActions) : {};
+    actionsMap[targetId] = accept ? "accepted" : "declined";
+    localStorage.setItem("event_invitation_choices", JSON.stringify(actionsMap));
+
+    try {
+      await updateInvitationStatus(eventId, userId, accept);
+    } catch (error) {
+      console.warn("Backend sync failed, but choice is saved locally:", error);
+    }
+  };
 
   const displayEvents = useMemo(() => {
-    if (!eventsList) return [];
+    if (!localEvents) return [];
     const now = new Date();
 
-    return eventsList.filter((event: any) => {
-      const p = (event.participants || participantsList)?.find(
-        (part: any) => 
-          (String(part.EventId) === String(event.id || event.Id)) && 
-          (String(part.UserId) === userId)
-      );
+    return localEvents.filter((event: any) => {
+      const isCreator = event.creatorId === userId || event.CreatorId === userId;
+      const inlineManagerFlag = event.isManager ?? event.IsManager;
+      const isManager = !!(inlineManagerFlag || isCreator);
 
-      const eventDate = new Date(event.endDate || event.EndDate);
+      let hasAccepted = false;
+      if (isManager) {
+        hasAccepted = true;
+      } else if (event.hasAccepted === true || event.HasAccepted === true) {
+        hasAccepted = true;
+      } else {
+        hasAccepted = false;
+      }
+
+      const eventDate = new Date(event.endDate ?? (event.EndDate ?? (event.startDate ?? event.StartDate)));
 
       switch (activeTab) {
         case "upcoming":
-          return !!p?.HasAccepted && eventDate >= now;
+          return (hasAccepted || isManager) && eventDate >= now;
         case "pending":
-          return !p?.HasAccepted && !p?.IsManager;
+          return !hasAccepted && !isManager;
         case "my-events":
-          return !!p?.IsManager;
+          return isManager;
         case "past":
           return eventDate < now;
         default:
           return true;
       }
     });
-  }, [activeTab, eventsList, participantsList, userId]);
+  }, [activeTab, localEvents, userId]);
 
-  if (loading) return null; 
+  if (loading || !currentUserId) return null; 
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      
-      <Navbar userName={userName} />
+      <Navbar  />
 
       <div className="flex">
-        
-        <aside className="w-72 bg-white min-h-screen p-8 border-r border-[#85A9FF]">
+        <aside className="w-72 bg-white min-h-screen p-8 border-r border-slate-200">
           <h2 className="text-3xl font-bold text-secondary mb-6">Filters</h2>
           <div className="space-y-4">
             <Input type="text" label="Name" />
@@ -84,19 +157,18 @@ export default function Home() {
         <main className="flex-1 p-8">
           <div className="flex justify-between items-start mb-8">
             <EventTabs 
-              events={eventsList || []} 
-              participants={participantsList || []} 
+              events={localEvents} 
+              participants={[]} 
               currentUserId={userId} 
               onTabChange={setActiveTab} 
             />
-            <Button variant={ButtonVariants.Primary} className="w-[150px] h-[32px] rounded-xl font-bold">
-              + Create event
+            <Button variant={ButtonVariants.Primary} className="w-[150px] h-[36px] rounded-xl font-bold shadow-sm">
+              + Create Event
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 justify-items-start max-w-[1440px] mx-auto">
             {displayEvents.map((event: any, index: number) => {
-            
                const dateObj = new Date(event.startDate || event.StartDate);
                const formattedDate = dateObj.toLocaleDateString("en-US", {
                  month: "long",
@@ -104,15 +176,41 @@ export default function Home() {
                  year: "numeric",
                }) + ` at ${dateObj.getHours()}`;
 
+               const rawImagePath = event.imageUrl || event.ImageUrl || event.image || event.Image;
+               const imageSrc = getAbsoluteAssetUrl(rawImagePath);
+               const currentEventId = String(event.id || event.Id || event._id || "");
+               
+               const isCreator = event.creatorId === userId || event.CreatorId === userId;
+               const isManager = !!((event.isManager ?? event.IsManager) || isCreator);
+
+               let hasAccepted = false;
+               if (isManager) {
+                 hasAccepted = true;
+               } else if (event.hasAccepted === true || event.HasAccepted === true) {
+                 hasAccepted = true;
+               } else {
+                 hasAccepted = false;
+               }
+
+               const isCardPending = !hasAccepted && !isManager;
+               const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
+
+               const CardComponent = Card as any;
+               const strictKey = `${activeTab}-${currentEventId || index}-${hasAccepted}-${isCardPending}`;
+
                return (
-                <Card 
-                  key={String(event.id || event.Id || index)}
+                <CardComponent 
+                  id={currentEventId}
+                  key={strictKey} 
                   title={event.title || event.Title || "Untitled Event"}
-                  image={event.imageUrl || event.ImageUrl || ""}
+                  image={imageSrc} 
                   location={event.location || event.Location || "TBD"}
-                  price={event.price || event.Price || 0}
+                  price={event.pricePerPerson || event.PricePerPerson || event.price || 0}
                   date={formattedDate}
-                  confirmedCount={event.confirmedCount || 0}
+                  confirmedCount={liveConfirmedCount} 
+                  isPending={isCardPending}
+                  onAccept={(id: any) => handleInvitationUpdate(id, true)}
+                  onDecline={(id: any) => handleInvitationUpdate(id, false)}
                 />
                );
             })}
