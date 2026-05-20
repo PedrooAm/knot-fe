@@ -1,38 +1,61 @@
 "use client";
 
-import { useState, useRef, ChangeEvent } from "react";
-import Image from "@icons/Image"; 
+import { ChangeEvent, InputHTMLAttributes, useRef, useState } from "react";
+import ImageIcon from "@icons/Image";
 
-export default function Dropzone({ 
-  label = "Drop image or browse", 
-  className = "", 
-  ...props 
-}) {
+interface DropzoneProps extends InputHTMLAttributes<HTMLInputElement> {
+  label?: string;
+  className?: string;
+  onFileSelect?: (file: File | null) => void;
+}
+
+export default function Dropzone({
+  label = "Drop image or browse",
+  className = "",
+  onFileSelect,
+  ...props
+}: DropzoneProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = (files: FileList | null) => {
-    const file = files?.[0];
-    if (file) {
-      if (!file.type.startsWith("image/")) {
-        setErrorMessage("Please upload an image file.");
-        return;
-      }
+    const file = files?.[0] ?? null;
+
+    if (!file) {
+      setUploadedFile(null);
       setErrorMessage(null);
-      setUploadedFile(file);
+      onFileSelect?.(null);
+      return;
     }
+
+    if (!file.type.startsWith("image/")) {
+      setErrorMessage("Please upload an image file.");
+      setUploadedFile(null);
+      onFileSelect?.(null);
+      return;
+    }
+
+    setErrorMessage(null);
+    setUploadedFile(file);
+    onFileSelect?.(file);
   };
 
   return (
-    <div className="flex flex-col items-center w-full max-w-[899px] h-[380px] mx-auto p-4">
+    <div className="mx-auto flex h-[380px] w-full max-w-[899px] flex-col items-center p-4">
       <div
-        className={`relative w-full h-full flex flex-col items-center justify-center gap-2 
-          ${isDragging ? 'border-2 border-dotted rounded-md transition-all cursor-pointer border-primary bg-primary/10' :
-             !uploadedFile ? 'border-2 border-dotted rounded-md transition-all cursor-pointer border-grey bg-offwhite/90' : 'cursor-pointer'}
-          ${className}`}
-        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        className={`relative flex h-full w-full flex-col items-center justify-center gap-2 ${
+          isDragging
+            ? "cursor-pointer rounded-md border-2 border-dotted border-primary bg-primary/10 transition-all"
+            : !uploadedFile
+              ? "cursor-pointer rounded-md border-2 border-dotted border-grey bg-offwhite/90 transition-all"
+              : "cursor-pointer"
+        } ${className}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={(e) => {
           e.preventDefault();
@@ -42,16 +65,18 @@ export default function Dropzone({
         onClick={() => inputRef.current?.click()}
       >
         <input
-          {...props} 
+          {...props}
           type="file"
           accept="image/*"
           ref={inputRef}
           className="hidden"
-          onChange={(e: ChangeEvent<HTMLInputElement>) => handleFiles(e.target.files)}
+          onChange={(e: ChangeEvent<HTMLInputElement>) =>
+            handleFiles(e.target.files)
+          }
         />
 
         {uploadedFile ? (
-          <div className="relative w-full h-full overflow-hidden rounded-md">
+          <div className="relative h-full w-full overflow-hidden rounded-md">
             <img
               src={URL.createObjectURL(uploadedFile)}
               alt="Preview"
@@ -60,13 +85,11 @@ export default function Dropzone({
           </div>
         ) : (
           <>
-            <div className="text-gray-400 mb-1">
-              <Image />
+            <div className="mb-1 text-gray-400">
+              <ImageIcon />
             </div>
             <div className="text-center">
-              <span className="text-gray text-lg font-normal">
-                {label}
-              </span>
+              <span className="text-lg font-normal text-gray">{label}</span>
             </div>
           </>
         )}
