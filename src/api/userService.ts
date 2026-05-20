@@ -49,7 +49,6 @@ export const getCurrentUser = async (): Promise<User | null> => {
 
   if (email) {
     try {
-   
       const data = await apiClient(`/user/email/${encodeURIComponent(email)}`);
       if (data) {
         if (Array.isArray(data)) return data[0] ?? null;
@@ -84,6 +83,15 @@ export const getEventsForUser = async (userId: string): Promise<EventType[]> => 
 };
 
 export const getParticipantsForEvent = async (eventId: string): Promise<eventParticipant[]> => {
-  if (typeof window === "undefined" || !eventId) return [];
-  return apiClient(`/event/${eventId}/participants`);
+  if (typeof window === "undefined" || !eventId || eventId === "undefined") return [];
+  
+  const cleanId = String(eventId).trim();
+  return apiClient(`/event/${cleanId}/participants`);
+};
+
+export const updateInvitationStatus = async (eventId: string, userId: string, hasAccepted: boolean): Promise<void> => {
+  return apiClient(`/event/${eventId}/participants/${userId}`, {
+    method: "PATCH",
+    body: JSON.stringify(hasAccepted),
+  });
 };

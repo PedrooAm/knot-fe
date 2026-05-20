@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Location from "@icons/Location";
 import Money from "@icons/Money";
 import { CardProps } from "@type/components/card";
@@ -8,52 +8,154 @@ import Calendar from "@icons/Calendar";
 import Person from "@icons/Person";
 import Button from "@components/buttons/Button";
 import { ButtonVariants } from "@type/components/button";
+import { getParticipantsForEvent } from "@api/userService";
+import Check from "@icons/Check";
+import Close from "@icons/Close";
 
-const Card: React.FC<CardProps> = ({ title, image, location, price, date, confirmedCount }) => {
+const Card: React.FC<CardProps> = ({ 
+  id, 
+  title, 
+  image, 
+  location, 
+  price, 
+  date, 
+  confirmedCount,
+  isPending,
+  onAccept,
+  onDecline
+}) => {
+  const [liveHeadcount, setLiveHeadcount] = useState<number>(confirmedCount || 0);
+  
+  const [localIsPending, setLocalIsPending] = useState<boolean>(!!isPending);
+  const [isHidden, setIsHidden] = useState<boolean>(false);
+
+  useEffect(() => {
+    setLocalIsPending(!!isPending);
+  }, [isPending]);
+
+  useEffect(() => {
+    setLiveHeadcount(confirmedCount || 0);
+  }, [confirmedCount]);
+
+  useEffect(() => {
+    if (!id || id === "undefined" || id === "") return;
+
+    const fetchConfirmedCount = async () => {
+      try {
+        const participants = await getParticipantsForEvent(id);
+        
+        if (participants && Array.isArray(participants)) {
+          const totalConfirmed = participants.filter((p: any) => {
+            return (
+              p.hasAccepted === true || 
+              p.HasAccepted === true || 
+              p.hasAccepted === 1 || 
+              p.HasAccepted === 1 ||
+              String(p.hasAccepted).toLowerCase() === "true" ||
+              String(p.HasAccepted).toLowerCase() === "true"
+            );
+          }).length;
+          
+          setLiveHeadcount(totalConfirmed);
+        }
+      } catch (err) {
+        console.error(`[Card Error] Failed loading participants for event ${id}:`, err);
+      }
+    };
+
+    fetchConfirmedCount();
+  }, [id]);
+
+  const handleAcceptClick = async (e: React.MouseEvent) => {
+    e.stopPropagation(); 
+    if (id && onAccept) {
+      setLocalIsPending(false);
+      setLiveHeadcount((prev) => prev + 1);
+      await onAccept(id);
+    }
+  };
+
+  const handleDeclineClick = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (id && onDecline) {
+      setIsHidden(true);
+      await onDecline(id);
+    }
+  };
+
+  if (isHidden) return null;
+
   return (
-    <div className="w-[319px] h-[354.12px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow">
+    <div className="w-[319px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col hover:shadow-md transition-shadow relative">
       
-      <div className="h-40 w-full overflow-hidden">
+      <div className="h-[210px] w-full overflow-hidden bg-slate-100 relative shrink-0 rounded-t-2xl">
         <img 
-          src={image} 
+          src={image || "file.svg"} 
           alt={title} 
-          className="w-full h-full object-cover"
-          onError={(e) => { (e.target as HTMLImageElement).src = ''; }}
+          className="w-full h-full object-cover rounded-t-2xl select-none"
+          onError={(e) => { 
+            const target = e.target as HTMLImageElement;
+            if (target.src !== "file.svg") {
+              target.src = "file.svg"; 
+            }
+          }}
         />
       </div>
-
-      <div className="p-4 flex flex-col flex-1">
-        <h3 className="text-secondary font-bold text-lg mb-3">{title}</h3>
+      <div className="p-5 flex flex-col flex-grow justify-between gap-y-4">
+        <div>
+          <div className="flex justify-between items-center gap-x-2 mb-2">
+            <h3 className="text-secondary font-bold text-xl leading-tight line-clamp-1 flex-1 min-w-0 pr-1">
+              {title}
+            </h3>
+            
+            {localIsPending && (
+              <div className="flex gap-x-2 shrink-0">
+                <Button 
+                  variant={ButtonVariants.Accept}
+                  onClick={handleAcceptClick}
+                  className="w-10 h-[26px] text-white flex items-center justify-center font-bold shadow-sm transition-colors border-none"
+                  title="Accept invitation"
+                >
+                  <Check />
+                </Button>
+                <Button 
+                  variant={ButtonVariants.Reject}
+                  onClick={handleDeclineClick}
+                  className="w-10 h-[26px] text-white flex items-center justify-center font-bold shadow-md transition-colors border-none"
+                  title="Decline invitation"
+                >
+                  <Close />
+                </Button>
+              </div>
+            )}
+          </div>
         
-        <div className="flex flex-col gap-y-2 text-slate-500 text-sm mb-4">
-    
-          <div className="flex items-center gap-2 text-slate-600">
-            <Calendar />
-            <span className="whitespace-nowrap">{date}</span>
-          </div>
-          
-          <div className="grid grid-cols-2 gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Location />
-              <span className="truncate">{location}</span>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-dark-blue text-sm my-1">
+            <div className="flex items-center gap-x-2 min-w-0">
+              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary"><Calendar /></div>
+              <span className="truncate leading-none pt-[2px]">{date}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Person />
-              <span className="whitespace-nowrap">{confirmedCount} confirmed</span>
+            
+            <div className="flex items-center gap-x-2 min-w-0">
+              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary"><Location /></div>
+              <span className="truncate leading-none pt-[2px]">{location}</span>
             </div>
-          </div>
 
-          <div className="flex items-center gap-2">
-            <Money />
-            <span>{price}€ per person</span>
+            <div className="flex items-center gap-x-2 min-w-0">
+              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary"><Person /></div>
+              <span className="truncate leading-none pt-[2px]">{liveHeadcount} confirmed</span>
+            </div>
+
+            <div className="flex items-center gap-x-2 min-w-0">
+              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary"><Money /></div>
+              <span className="truncate leading-none pt-[2px]">{price}€ per person</span>
+            </div>
           </div>
         </div>
-
-        <div className="mt-auto pt-2 border-t border-slate-50 text-center">
-      
+        <div className="pt-2 text-center shrink-0">
           <Button 
             variant={ButtonVariants.Tertiary} 
-            className="!text-primary !hover:primary text-sm font-bold underline decoration-2 underline-offset-4 border-none bg-transparent"
+            className="!text-primary !hover:text-blue-700 text-sm font-semibold underline decoration-1 underline-offset-4 border-none bg-transparent p-0"
           >
             See details
           </Button>

@@ -1,4 +1,4 @@
-const API_BASE = process.env.NEXT_PUBLIC_API_URL;
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
 
 export const apiClient = async (endpoint: string, options: RequestInit = {}) => {   
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
@@ -14,7 +14,7 @@ export const apiClient = async (endpoint: string, options: RequestInit = {}) => 
     });
 
     if (!response.ok) {
-        if(response.status === 401 && typeof window !== "undefined") {
+        if (response.status === 401 && typeof window !== "undefined") {
             localStorage.removeItem("token");
             window.location.href = "/login";
         }
@@ -23,5 +23,26 @@ export const apiClient = async (endpoint: string, options: RequestInit = {}) => 
         throw new Error(errorData.errors || `Error: ${response.status}`);
     }
 
-    return response.json();
+    // 🌟 FIX: Read as raw text first to safely inspect empty response bodies
+    const responseText = await response.text();
+    return responseText ? JSON.parse(responseText) : {};
 };
+
+export function getAbsoluteAssetUrl(relativeFilePath: string | null | undefined): string {
+  if (!relativeFilePath) return "file.svg";
+  
+  if (relativeFilePath.startsWith("http://") || relativeFilePath.startsWith("https://")) {
+    return relativeFilePath;
+  }
+
+  let cleanPath = relativeFilePath.replace(/\\/g, "/");
+  cleanPath = cleanPath.replace(/^wwwroot\//i, "");
+  
+  if (cleanPath.startsWith("/")) {
+    cleanPath = cleanPath.substring(1);
+  }
+
+  const cleanBaseUrl = API_BASE.replace(/\/api\/?$/, "");
+
+  return cleanBaseUrl ? `${cleanBaseUrl}/${cleanPath}` : `/${cleanPath}`;
+}
