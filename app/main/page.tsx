@@ -21,7 +21,6 @@ export default function Home() {
 
   useEffect(() => {
     if (!loading && !currentUserId) {
-      
       window.location.href = "/login"; 
     }
   }, [currentUserId, loading]);
@@ -35,7 +34,6 @@ export default function Home() {
     const mergedEvents = eventsList
       .filter((event: any) => {
         const idStr = String(event.id || event.Id || event._id || "");
-    
         return actionsMap[idStr] !== "declined";
       })
       .map((event: any) => {
@@ -53,8 +51,6 @@ export default function Home() {
 
     setLocalEvents(mergedEvents);
   }, [eventsList, currentUserId]);
-
-  const userName = currentUser?.name || "Guest";
 
   const handleInvitationUpdate = async (eventId: string, accept: boolean) => {
     const targetId = String(eventId);
@@ -83,7 +79,7 @@ export default function Home() {
     try {
       await updateInvitationStatus(eventId, userId, accept);
     } catch (error) {
-      console.warn("Backend sync failed, but choice is saved locally:", error);
+      console.warn("sync failed", error);
     }
   };
 
@@ -166,55 +162,60 @@ export default function Home() {
               + Create Event
             </Button>
           </div>
+          {displayEvents.length === 0 ? (
+            <div className=" text-secondary flex justify-center items-center h-[50vh] w-full  font-medium text-lg">
+              There are currently no {activeTab === "all" ? "" : activeTab} events...
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 justify-items-start max-w-[1440px] mx-auto">
+              {displayEvents.map((event: any, index: number) => {
+                 const dateObj = new Date(event.startDate || event.StartDate);
+                 const formattedDate = dateObj.toLocaleDateString("en-US", {
+                   month: "long",
+                   day: "numeric",
+                   year: "numeric",
+                 }) + ` at ${dateObj.getHours()}`;
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 justify-items-start max-w-[1440px] mx-auto">
-            {displayEvents.map((event: any, index: number) => {
-               const dateObj = new Date(event.startDate || event.StartDate);
-               const formattedDate = dateObj.toLocaleDateString("en-US", {
-                 month: "long",
-                 day: "numeric",
-                 year: "numeric",
-               }) + ` at ${dateObj.getHours()}`;
+                 const rawImagePath = event.imageUrl || event.ImageUrl || event.image || event.Image;
+                 const imageSrc = getAbsoluteAssetUrl(rawImagePath);
+                 const currentEventId = String(event.id || event.Id || event._id || "");
+                 
+                 const isCreator = event.creatorId === userId || event.CreatorId === userId;
+                 const isManager = !!((event.isManager ?? event.IsManager) || isCreator);
 
-               const rawImagePath = event.imageUrl || event.ImageUrl || event.image || event.Image;
-               const imageSrc = getAbsoluteAssetUrl(rawImagePath);
-               const currentEventId = String(event.id || event.Id || event._id || "");
-               
-               const isCreator = event.creatorId === userId || event.CreatorId === userId;
-               const isManager = !!((event.isManager ?? event.IsManager) || isCreator);
+                 let hasAccepted = false;
+                 if (isManager) {
+                   hasAccepted = true;
+                 } else if (event.hasAccepted === true || event.HasAccepted === true) {
+                   hasAccepted = true;
+                 } else {
+                   hasAccepted = false;
+                 }
 
-               let hasAccepted = false;
-               if (isManager) {
-                 hasAccepted = true;
-               } else if (event.hasAccepted === true || event.HasAccepted === true) {
-                 hasAccepted = true;
-               } else {
-                 hasAccepted = false;
-               }
+                 const isCardPending = !hasAccepted && !isManager;
+                 const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
 
-               const isCardPending = !hasAccepted && !isManager;
-               const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
+                 const CardComponent = Card as any;
+                 const strictKey = `${activeTab}-${currentEventId || index}-${hasAccepted}-${isCardPending}`;
 
-               const CardComponent = Card as any;
-               const strictKey = `${activeTab}-${currentEventId || index}-${hasAccepted}-${isCardPending}`;
-
-               return (
-                <CardComponent 
-                  id={currentEventId}
-                  key={strictKey} 
-                  title={event.title || event.Title || "Untitled Event"}
-                  image={imageSrc} 
-                  location={event.location || event.Location || "TBD"}
-                  price={event.pricePerPerson || event.PricePerPerson || event.price || 0}
-                  date={formattedDate}
-                  confirmedCount={liveConfirmedCount} 
-                  isPending={isCardPending}
-                  onAccept={(id: any) => handleInvitationUpdate(id, true)}
-                  onDecline={(id: any) => handleInvitationUpdate(id, false)}
-                />
-               );
-            })}
-          </div>
+                 return (
+                  <CardComponent 
+                    id={currentEventId}
+                    key={strictKey} 
+                    title={event.title || event.Title || "Untitled Event"}
+                    image={imageSrc} 
+                    location={event.location || event.Location || "TBD"}
+                    price={event.pricePerPerson || event.PricePerPerson || event.price || 0}
+                    date={formattedDate}
+                    confirmedCount={liveConfirmedCount} 
+                    isPending={isCardPending}
+                    onAccept={(id: any) => handleInvitationUpdate(id, true)}
+                    onDecline={(id: any) => handleInvitationUpdate(id, false)}
+                  />
+                 );
+              })}
+            </div>
+          )}
         </main>
       </div>
     </div>
