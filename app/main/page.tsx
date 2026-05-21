@@ -17,6 +17,11 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState("all");
   const [localEvents, setLocalEvents] = useState<any[]>([]);
 
+  const [searchName, setSearchName] = useState("");
+  const [selectedStatus, setSelectedStatus] = useState("all");
+  const [searchDate, setSearchDate] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("all");
+
   const userId: string = String(currentUserId || "");
 
   useEffect(() => {
@@ -51,6 +56,16 @@ export default function Home() {
 
     setLocalEvents(mergedEvents);
   }, [eventsList, currentUserId]);
+
+  const uniqueLocations = useMemo(() => {
+    if (!localEvents) return [];
+    const set = new Set<string>();
+    localEvents.forEach((e) => {
+      const loc = e.location || e.Location;
+      if (loc) set.add(loc.trim());
+    });
+    return Array.from(set);
+  }, [localEvents]);
 
   const handleInvitationUpdate = async (eventId: string, accept: boolean) => {
     const targetId = String(eventId);
@@ -88,6 +103,7 @@ export default function Home() {
     const now = new Date();
 
     return localEvents.filter((event: any) => {
+    
       const isCreator = event.creatorId === userId || event.CreatorId === userId;
       const inlineManagerFlag = event.isManager ?? event.IsManager;
       const isManager = !!(inlineManagerFlag || isCreator);
@@ -97,26 +113,57 @@ export default function Home() {
         hasAccepted = true;
       } else if (event.hasAccepted === true || event.HasAccepted === true) {
         hasAccepted = true;
-      } else {
-        hasAccepted = false;
       }
 
       const eventDate = new Date(event.endDate ?? (event.EndDate ?? (event.startDate ?? event.StartDate)));
 
+      let matchesTab = true;
       switch (activeTab) {
         case "upcoming":
-          return (hasAccepted || isManager) && eventDate >= now;
+          matchesTab = (hasAccepted || isManager) && eventDate >= now;
+          break;
         case "pending":
-          return !hasAccepted && !isManager;
+          matchesTab = !hasAccepted && !isManager;
+          break;
         case "my-events":
-          return isManager;
+          matchesTab = isManager;
+          break;
         case "past":
-          return eventDate < now;
+          matchesTab = eventDate < now;
+          break;
         default:
-          return true;
+          matchesTab = true;
       }
+
+      if (!matchesTab) return false;
+
+      if (searchName.trim() !== "") {
+        const title = (event.title || event.Title || "").toLowerCase();
+        if (!title.includes(searchName.toLowerCase())) return false;
+      }
+
+      if (selectedStatus !== "all") {
+        if (selectedStatus === "accepted" && !hasAccepted) return false;
+        if (selectedStatus === "pending" && hasAccepted) return false;
+      }
+
+      if (searchDate.trim() !== "") {
+        const formattedDateStr = eventDate.toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric"
+        }).toLowerCase(); 
+        
+        if (!formattedDateStr.includes(searchDate.toLowerCase())) return false;
+      }
+
+      if (selectedLocation !== "all") {
+        const loc = (event.location || event.Location || "").trim();
+        if (loc !== selectedLocation) return false;
+      }
+
+      return true;
     });
-  }, [activeTab, localEvents, userId]);
+  }, [activeTab, localEvents, userId, searchName, selectedStatus, searchDate, selectedLocation]);
 
   if (loading || !currentUserId) return null; 
 
@@ -128,23 +175,60 @@ export default function Home() {
         <aside className="w-72 bg-white min-h-screen p-8 border-r border-slate-200">
           <h2 className="text-3xl font-bold text-secondary mb-6">Filters</h2>
           <div className="space-y-4">
-            <Input type="text" label="Name" />
+            
+            <Input 
+              type="text" 
+              label="Name" 
+              placeholder="Name"
+              value={searchName}
+              onChange={(e: any) => setSearchName(e.target.value)}
+            />
+            
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1">Status</label>
-              <select className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none">
-                <option>Status</option>
+              <select 
+                value={selectedStatus}
+                onChange={(e) => setSelectedStatus(e.target.value)}
+                className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none"
+              >
+                <option value="all">All Statuses</option>
+                <option value="accepted">Accepted</option>
+                <option value="pending">Pending Invitation</option>
               </select>
             </div>
-            <Input type="text" label="Date" placeholder="Month / Year" />
+            
+            <Input 
+              type="text" 
+              label="Date" 
+              placeholder="Month/Year" 
+              value={searchDate}
+              onChange={(e: any) => setSearchDate(e.target.value)}
+            />
             <div>
               <label className="block text-xs font-semibold text-slate-500 mb-1">Location</label>
-              <select className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none">
-                <option>Location</option>
+              <select 
+                value={selectedLocation}
+                onChange={(e) => setSelectedLocation(e.target.value)}
+                className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none"
+              >
+                <option value="all">All Locations</option>
+                {uniqueLocations.map((loc) => (
+                  <option key={loc} value={loc}>{loc}</option>
+                ))}
               </select>
             </div>
-            <div className="flex justify-center">
-              <Button variant={ButtonVariants.Primary} className="w-[150px] mt-4 h-[32px] rounded-xl font-bold">
-                Apply Filters
+            <div className="flex justify-center flex-col items-center gap-2 pt-2">
+              <Button 
+                variant={ButtonVariants.Primary} 
+                className="w-[150px] h-[32px] rounded-xl font-bold"
+                onClick={() => {
+                  setSearchName("");
+                  setSelectedStatus("all");
+                  setSearchDate("");
+                  setSelectedLocation("all");
+                }}
+              >
+                Clear Filters
               </Button>
             </div>
           </div>
@@ -162,9 +246,10 @@ export default function Home() {
               + Create Event
             </Button>
           </div>
+
           {displayEvents.length === 0 ? (
-            <div className=" text-secondary flex justify-center items-center h-[50vh] w-full  font-medium text-lg">
-              There are currently no {activeTab === "all" ? "" : activeTab} events...
+            <div className="text-secondary flex justify-center items-center h-[50vh] w-full font-medium text-lg">
+              There are currently no matching {activeTab === "all" ? "" : activeTab} events...
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 justify-items-start max-w-[1440px] mx-auto">
@@ -188,8 +273,6 @@ export default function Home() {
                    hasAccepted = true;
                  } else if (event.hasAccepted === true || event.HasAccepted === true) {
                    hasAccepted = true;
-                 } else {
-                   hasAccepted = false;
                  }
 
                  const isCardPending = !hasAccepted && !isManager;
