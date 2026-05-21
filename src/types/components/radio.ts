@@ -1,5 +1,5 @@
-export interface RadioButtonProps {
-  checked?: boolean;
-  label?: string;
-  onChange?: () => void;
-}
+export type RadioButtonProps = {
+  checked: boolean;
+  label: string;
+  onChange: () => void;
+};
