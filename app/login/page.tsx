@@ -27,7 +27,7 @@ export default function Login() {
             const data = await login(formData);
             localStorage.setItem("token", data.token);
             localStorage.setItem("email", formData.email.toLowerCase());
-            window.location.href = "/main";
+            window.location.href = "/";
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Invalid credentials");
         } finally {
