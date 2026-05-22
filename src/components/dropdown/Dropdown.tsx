@@ -7,13 +7,12 @@ import type { DropdownProps } from "@type/components/dropdown";
 const Dropdown = ({
   placeholder = "Select here",
   options,
-  onChange,       
+  onChange,
   selectedValue,
-  ...props 
+  ...props
 }: DropdownProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-
   const [selected, setSelected] = useState<string | undefined>(selectedValue);
 
   useEffect(() => {
@@ -30,29 +29,27 @@ const Dropdown = ({
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) setIsOpen(false);
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setIsOpen(false);
+        }
       }}
       {...props}
     >
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex h-8 w-full items-center justify-between px-[11px] text-sm outline-none transition-all duration-200 ease-in-out border-2 ${
+        className={`flex h-8 w-full items-center justify-between border-2 px-[11px] text-sm font-medium outline-none transition-all duration-200 ease-in-out ${
           isOpen
-            ? "rounded-t-[7px] rounded-b-none border-primary"
+            ? "rounded-t-[7px] rounded-b-none border-primary bg-white"
             : selected
-              ? "rounded-[7px] border-secondary"
-              : "rounded-[7px] border-ui-disabled-text hover:border-primary"
+              ? "rounded-[7px] border-secondary bg-white"
+              : "rounded-[7px] border-ui-disabled-text bg-white hover:border-primary"
         } ${selected ? "text-secondary" : "text-ui-disabled-text"}`}
       >
         <span>{selectedLabel}</span>
 
         <Arrow
-          color={
-            selected
-              ? "var(--color-secondary)"
-              : "var(--color-ui-disabled-text)"
-          }
+          color={selected ? "var(--color-secondary)" : "var(--color-ui-disabled-text)"}
           className={`transition-transform duration-200 ${
             isOpen ? "rotate-180" : "rotate-0"
           }`}
@@ -64,25 +61,23 @@ const Dropdown = ({
           {options.map((option, index) => {
             const isSelected = selected === option.value;
             const isLast = index === options.length - 1;
-            
+
             return (
               <button
                 key={option.value}
                 type="button"
                 onMouseDown={(e) => e.preventDefault()} 
                 onClick={() => {
-                  setSelected(option.value); 
-                  onChange?.(option.value);  
+                  setSelected(option.value);
+                  onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full px-[11px] py-2 text-left text-sm transition-colors ${
+                className={`w-full px-[11px] py-2 text-left text-sm font-medium transition-colors ${
                   isSelected
                     ? "bg-primary text-white"
-                    : "bg-white text-foreground hover:bg-primary hover:text-white"
-                } ${
-                  !isLast ? "border-b-2 border-ui-disabled-text" : ""
-                }`}
-              > 
+                    : "bg-white text-gray hover:bg-primary hover:text-white"
+                } ${!isLast ? "border-b-2 border-offwhite" : ""}`}
+              >
                 {option.label}
               </button>
             );
