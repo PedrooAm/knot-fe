@@ -23,7 +23,6 @@
     "@type/*": ["./src/types/*"], 
     "@icons/*": ["./src/assets/svgs/*"],
     "@api/*": ["./src/api/*"], 
-    "@context/*": ["./src/context/*"],
     "@/*": ["./*"]
       
     }

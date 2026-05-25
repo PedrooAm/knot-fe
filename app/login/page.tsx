@@ -5,11 +5,12 @@ import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Logo from "@icons/Logo";
 import { login } from "@api/authService";
+import { useRouter } from "next/navigation";
 import  React, { useState } from "react";
 import Input from "@components/input/Input";
 
 export default function Login() {
-    
+    const router = useRouter();
     const [formData, setFormData] = useState({ email: "", password: "" });
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -26,8 +27,7 @@ export default function Login() {
         try {
             const data = await login(formData);
             localStorage.setItem("token", data.token);
-            localStorage.setItem("email", formData.email.toLowerCase());
-            window.location.href = "/";
+            router.push("/app/user/page"); 
         } catch (err: unknown) {
             setError(err instanceof Error ? err.message : "Invalid credentials");
         } finally {
