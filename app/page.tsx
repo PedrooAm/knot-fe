@@ -6,13 +6,14 @@ import { updateInvitationStatus } from "@api/userService";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Input from "@components/input";
+import Dropdown from "@components/dropdown"; 
 import { useUserContext } from "@context/UserContext";
 import EventTabs from "@components/menu";
 import Card from "@components/cards"; 
 import Navbar from "@components/navbar";
 
 export default function Home() {
-  const { currentUser, currentUserId, eventsList, loading } = useUserContext();
+  const { currentUserId, eventsList, loading } = useUserContext();
  
   const [activeTab, setActiveTab] = useState("all");
   const [localEvents, setLocalEvents] = useState<any[]>([]);
@@ -66,6 +67,20 @@ export default function Home() {
     });
     return Array.from(set);
   }, [localEvents]);
+
+  const locationOptions = useMemo(() => {
+    const options = [{ value: "all", label: "All Locations" }];
+    uniqueLocations.forEach((loc) => {
+      options.push({ value: loc, label: loc });
+    });
+    return options;
+  }, [uniqueLocations]);
+
+  const statusOptions = [
+    { value: "all", label: "All Statuses" },
+    { value: "accepted", label: "Accepted" },
+    { value: "pending", label: "Pending Invitation" },
+  ];
 
   const handleInvitationUpdate = async (eventId: string, accept: boolean) => {
     const targetId = String(eventId);
@@ -183,18 +198,16 @@ export default function Home() {
               value={searchName}
               onChange={(e: any) => setSearchName(e.target.value)}
             />
-            
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Status</label>
-              <select 
-                value={selectedStatus}
-                onChange={(e) => setSelectedStatus(e.target.value)}
-                className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none"
-              >
-                <option value="all">All Statuses</option>
-                <option value="accepted">Accepted</option>
-                <option value="pending">Pending Invitation</option>
-              </select>
+              <span className="block text-xs font-semibold text-secondary mb-1">
+                Status
+              </span>
+              <Dropdown
+                placeholder="Select Status"
+                selectedValue={selectedStatus}
+                options={statusOptions}
+                onChange={(value) => setSelectedStatus(value)}
+              />
             </div>
             
             <Input 
@@ -205,18 +218,17 @@ export default function Home() {
               onChange={(e: any) => setSearchDate(e.target.value)}
             />
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1">Location</label>
-              <select 
-                value={selectedLocation}
-                onChange={(e) => setSelectedLocation(e.target.value)}
-                className="w-full border p-2 rounded-md bg-slate-50 text-sm outline-none"
-              >
-                <option value="all">All Locations</option>
-                {uniqueLocations.map((loc) => (
-                  <option key={loc} value={loc}>{loc}</option>
-                ))}
-              </select>
+              <span className="block text-xs font-semibold text-secondary mb-1">
+                Location
+              </span>
+              <Dropdown
+                placeholder="Select Location"
+                selectedValue={selectedLocation}
+                options={locationOptions}
+                onChange={(value) => setSelectedLocation(value)}
+              />
             </div>
+
             <div className="flex justify-center flex-col items-center gap-2 pt-2">
               <Button 
                 variant={ButtonVariants.Primary} 
