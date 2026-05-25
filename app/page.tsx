@@ -1,29 +1,35 @@
 "use client";
 
+import Dropdown from "@components/dropdown";
 import { useState } from "react";
-import RadioButton from "@/src/components/radio/RadioButton";
 
 export default function Home() {
-  const [selected, setSelected] = useState("Radio Selection 1");
-
-  const options = [
-    "Radio Selection 1",
-    "Radio Selection 2",
-    "Radio Selection 3",
-  ];
-
+  const [selected, setSelected] = useState("");
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <div className="flex flex-col gap-3">
-        {options.map((option) => (
-          <RadioButton
-            key={option}
-            label={option}
-            checked={selected === option}
-            onChange={() => setSelected(option)}
+    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans">
+      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center gap-10 py-32 px-16 bg-white sm:items-start">
+        
+        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
+          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black">
+            Knot
+          </h1>
+        </div>  
+
+        <div className="w-full max-w-sm">
+          <Dropdown
+            placeholder="Dropdown default"
+            options={[ 
+              { label: "Dropdown option 1", value: "option1" },
+              { label: "Dropdown option 2", value: "option2" },
+              { label: "Dropdown option 3", value: "option3" }
+            ]}
+            onChange={(value: string) => {
+              setSelected(value);
+            }}          
           />
-        ))}
-      </div>
-    </main>
+        </div>
+
+      </main>
+    </div>
   );
 }
