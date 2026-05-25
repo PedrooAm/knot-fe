@@ -1,8 +1,9 @@
 export type User = {
-    id: number;
+    id: string;
     name: string;
     email: string;
-    password: string;   
+    password: string; 
+    Color: string;  
 }
 
 export default User;
