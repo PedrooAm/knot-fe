@@ -10,7 +10,6 @@ import Input from "@components/input/Input";
 
 export default function Login() {
     
-    
     const [formData, setFormData] = useState({ email: "", password: "" });
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(false);

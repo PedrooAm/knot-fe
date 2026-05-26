@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { getCurrentUser, getEventsForUser, getParticipantsForEvent } from "@api/userService";
+import { getCurrentUser, getEvents, getEventsForUser, getEventsByCreator, getParticipantsForEvent } from "@api/userService";
 import User from "@type/user";
 import type { events as EventType } from "@type/event";
 import type { eventParticipant } from "@type/eventParticipant";
@@ -69,7 +69,6 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         if (!events || events.length === 0) return [];
         
         const participantPromises = events.map(event => {
-         
           const targetEventId = (event as any).id || (event as any).Id || (event as any).eventId || (event as any).EventId;
           
           if (!targetEventId) return Promise.resolve([]);
@@ -84,29 +83,90 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         return nestedParticipants.flat();
       };
 
-      if (userId) {
-        setCurrentUserId(userId);
+      const targetUid = userId || (fetchedCurrentUser?.id || (fetchedCurrentUser as any)?.Id);
 
-        const fetchedEvents = await getEventsForUser(userId);
-        setEventsList(fetchedEvents || []);
+      if (targetUid) {
+        setCurrentUserId(String(targetUid));
 
-        const allParticipants = await fetchParticipantsForEventsList(fetchedEvents || []);
+        const [participatingEvents, createdEvents, allEvents] = await Promise.all([
+          getEventsForUser(String(targetUid)),
+          getEventsByCreator(String(targetUid)),
+          getEvents()
+        ]);
+
+        const rawCreated = Array.isArray(createdEvents) 
+          ? createdEvents 
+          : (createdEvents && typeof createdEvents === "object" && "items" in createdEvents) 
+            ? (createdEvents as any).items 
+            : [];
+
+        const uniqueEventsMap = new Map<string, any>();
+        const allEventsArray = Array.isArray(allEvents)
+          ? allEvents
+          : (allEvents && typeof allEvents === "object" && "items" in allEvents)
+            ? (allEvents as any).items
+            : [];
+
+        (participatingEvents || []).forEach((ev: any) => {
+          const idKey = String(ev.id || ev.Id || "").toLowerCase().trim();
+          if (idKey) uniqueEventsMap.set(idKey, { ...ev, __fromParticipating: true });
+        });
+
+        rawCreated.forEach((ev: any) => {
+          const idKey = String(ev.id || ev.Id || "").toLowerCase().trim();
+          if (idKey) {
+            const existing = uniqueEventsMap.get(idKey);
+            uniqueEventsMap.set(
+              idKey,
+              existing
+                ? { ...ev, ...existing, __fromCreated: true }
+                : { ...ev, __fromCreated: true }
+            );
+          }
+        });
+
+        const discoveryEventsMap = new Map<string, any>(uniqueEventsMap);
+        allEventsArray.forEach((ev: any) => {
+          const idKey = String(ev.id || ev.Id || "").toLowerCase().trim();
+          if (idKey && !discoveryEventsMap.has(idKey)) {
+            discoveryEventsMap.set(idKey, ev);
+          }
+        });
+
+        const allParticipants = await fetchParticipantsForEventsList(
+          Array.from(discoveryEventsMap.values())
+        );
+
+        const currentUserParticipantEventIds = new Set(
+          allParticipants
+            .filter((participant: any) => {
+              const participantUserId = String(
+                participant.userId || participant.UserId || ""
+              ).toLowerCase().trim();
+              return participantUserId === String(targetUid).toLowerCase().trim();
+            })
+            .map((participant: any) =>
+              String(participant.eventId || participant.EventId || "")
+                .toLowerCase()
+                .trim()
+            )
+            .filter(Boolean)
+        );
+
+        allEventsArray.forEach((ev: any) => {
+          const idKey = String(ev.id || ev.Id || "").toLowerCase().trim();
+          if (idKey && currentUserParticipantEventIds.has(idKey) && !uniqueEventsMap.has(idKey)) {
+            uniqueEventsMap.set(idKey, { ...ev, __fromParticipating: true });
+          }
+        });
+
+        const combinedList = Array.from(uniqueEventsMap.values());
+        setEventsList(combinedList);
         setParticipantsList(allParticipants);
       } else {
-        if (fetchedCurrentUser?.id || (fetchedCurrentUser as any)?.Id) {
-          const profileId = String(fetchedCurrentUser?.id || (fetchedCurrentUser as any).Id);
-          setCurrentUserId(profileId);
-          
-          const fetchedEvents = await getEventsForUser(profileId);
-          setEventsList(fetchedEvents || []);
-
-          const allParticipants = await fetchParticipantsForEventsList(fetchedEvents || []);
-          setParticipantsList(allParticipants);
-        } else {
-          setCurrentUserId("");
-          setEventsList([]);
-          setParticipantsList([]);
-        }
+        setCurrentUserId("");
+        setEventsList([]);
+        setParticipantsList([]);
       }
 
     } catch (error) {

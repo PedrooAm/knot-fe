@@ -11,6 +11,8 @@ type CreateEventPayload = {
 
 type CreatedEventResponse = {
   id: string;
+  Id?: string;
+  _id?: string;
 };
 
 export const createEvent = async (
