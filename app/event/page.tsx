@@ -7,8 +7,10 @@ import Dropzone from "@components/dropzone/Dropzone";
 import Input from "@components/input/Input";
 import Toggle from "@components/toggle/Toggle";
 import Button from "@components/buttons/Button";
+import Button from "@components/buttons/Button";
 import { ButtonVariants } from "@type/components/button";
 import { createEvent, uploadEventImage } from "@/src/api/eventService";
+import Navbar from "@components/navbar";
 import Navbar from "@components/navbar";
 
 export default function Event() {

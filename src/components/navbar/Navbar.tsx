@@ -7,35 +7,31 @@ import UserIcon from "@icons/User";
 import { useUserContext } from "@context/UserContext";
 
 const Navbar: React.FC = () => {
-
   const { currentUser } = useUserContext();
 
- 
-  const userName = currentUser?.name || currentUser?.Name || "Guest";
-  const userColor = currentUser?.color || currentUser?.Color || "secondary"; 
+  const userName = currentUser?.name || "Guest";
 
   return (
-    <nav className="bg-primary/80 w-full h-[98px] px-6 py-4 flex justify-between items-center text-white shadow-md">
-      
-      <div className="flex items-center gap-2 px-4 py-1 rounded">
+    <nav className="flex h-[98px] w-full items-center justify-between bg-primary/80 px-6 py-4 text-white shadow-md">
+      <div className="flex items-center gap-2 rounded px-4 py-1">
         <BlueLogo />
       </div>
 
-    
       <div className="flex items-center gap-6">
-        <div className="cursor-pointer hover:text-secondary transition-all">
+        <button
+          type="button"
+          className="cursor-pointer transition-all hover:text-secondary"
+          aria-label="Notifications"
+        >
           <Bell />
-        </div>
+        </button>
 
-        <div className="flex items-center gap-2 cursor-pointer group">
-       
-          <div 
-            className="w-8 h-8 rounded-full flex items-center justify-center border border-white/20 overflow-hidden transition-all duration-200"
-            style={{ color: userColor }}
-          >
+        <div className="group flex cursor-pointer items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full border border-white/20 bg-tertiary text-white transition-all duration-200">
             <UserIcon />
           </div>
-          <span className="font-medium group-hover:underline transition-all">
+
+          <span className="font-medium transition-all group-hover:underline">
             {userName}
           </span>
         </div>
