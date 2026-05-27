@@ -1,4 +1,4 @@
-import Event from "./event/page"; 
+import Event from "./create/page"; 
 
 export default function Page() {
   return (
