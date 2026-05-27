@@ -90,13 +90,31 @@ export default function Event() {
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800">
       <Navbar />
-      <main className="p-8">
-        <form onSubmit={handleSubmit} className="text-secondary">
+      
+      <main className="mx-auto max-w-[1440px] px-6 py-8 md:px-16">
+        
+        <div className="mb-8 flex justify-start">
+          <Button 
+            type="button" 
+            variant={ButtonVariants.Tertiary} 
+            onClick={() => router.back()} 
+            className="flex items-center gap-2 p-0 text-base font-medium text-secondary hover:opacity-80 transition-opacity"
+          >
+            <span className="text-lg">←</span> Back
+          </Button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="text-secondary mx-auto max-w-3xl w-full">
           <h1 className="text-center text-4xl font-semibold">Create a new Event</h1>
           <p className="mt-2 text-center text-sm text-gray">Plan and organize your events details below</p>
-          <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-tertiary"></div>
+          
+          <div className="mx-auto mt-4 h-[6px] w-32 rounded-full bg-[#4f8eff]"></div>
 
-          {error && <div className="mx-auto mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-500 font-mono">{error}</div>}
+          {error && (
+            <div className="mx-auto mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-500 font-mono">
+              {error}
+            </div>
+          )}
 
           <div className="mt-16 space-y-16">
             <section>
@@ -105,8 +123,8 @@ export default function Event() {
                 <h2 className="text-[20px] font-semibold text-secondary">Basic Information</h2>
               </div>
               <div className="space-y-10">
-                <Input label="Event Title*" placeholder="Enter the event title" id="title" value={formData.title} onChange={handleChange} required />
-                <Input label="Description*" placeholder="Enter event description" id="description" value={formData.description} onChange={handleChange} className="h-32 pt-2 resize-none" required />
+                <Input label="Event Title*" placeholder="Enter the event title" id="title" value={formData.title} onChange={handleChange} required className="w-full text-[15px]" />
+                <Input label="Description*" placeholder="Enter event description" id="description" value={formData.description} className="h-32 pt-2 resize-none w-full text-[15px]" onChange={handleChange} required />
                 <div>
                   <div className="mb-4 flex items-center gap-2">
                     <img src="/image.svg" alt="Image Icon" className="h-7 w-7" />
@@ -118,59 +136,74 @@ export default function Event() {
             </section>
 
             <section>
-              <div className="space-y-10">
-                <div className="flex items-end gap-4">
-                  <div className="relative h-[68px] flex-1">
-                    <span className="mb-2 block text-sm font-medium text-secondary">Date*</span>
-                    <div
-                      className="relative flex h-[48px] cursor-pointer items-center rounded-xl border border-grey bg-transparent px-3"
-                      onClick={() => openNativePicker(dateInputRef.current)}
-                    >
-                      <span className="text-sm text-secondary">{formData.date ? new Date(formData.date).toLocaleDateString("pt-PT") : "dd/mm/aaaa"}</span>
-                      <input
-                        ref={dateInputRef}
-                        type="date"
-                        id="date"
-                        value={formData.date}
-                        onChange={handleChange}
-                        required
-                        className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent text-transparent opacity-0"
-                      />
-                      <div className="pointer-events-none absolute right-[12px]"><img src="/calendar.svg" alt="Calendar Icon" className="h-5 w-5" /></div>
+              <div className="mb-8 flex items-center gap-2">
+                <img src="/calendar.svg" alt="Calendar Title Icon" className="h-6 w-6" />
+                <h2 className="text-[20px] font-semibold text-secondary">Date and Location</h2>
+              </div>
+
+              <div className="space-y-10 w-full">
+       
+                <div className="flex w-full items-end gap-4">
+          
+                  <div className="relative flex-1 cursor-pointer" onClick={() => openNativePicker(dateInputRef.current)}>
+                    <Input 
+                      label="Date*" 
+                      id="date-display"
+                      placeholder=""
+                      value={formData.date ? new Date(formData.date).toLocaleDateString("pt-PT") : "mm/dd/yyyy"}
+                      readOnly
+                      className="w-full pointer-events-none cursor-pointer text-secondary text-[15px]"
+                    />
+                    <input
+                      ref={dateInputRef}
+                      type="date"
+                      id="date"
+                      value={formData.date}
+                      onChange={handleChange}
+                      required
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent text-transparent opacity-0 z-10"
+                    />
+                    <div className="pointer-events-none absolute right-[12px] top-1/2 md:top-[64%] -translate-y-1/2 z-20">
+                      <img src="/calendar.svg" alt="Calendar Icon" className="h-5 w-5" />
                     </div>
                   </div>
-                  <div className="mb-5 h-2 w-2 flex-shrink-0 rounded-full bg-grey/30"></div>
-                  <div className="relative h-[68px] flex-1">
-                    <span className="mb-2 block text-sm font-medium text-secondary">Time*</span>
-                    <div
-                      className="relative flex h-[48px] cursor-pointer items-center rounded-xl border border-grey bg-transparent px-3"
-                      onClick={() => openNativePicker(timeInputRef.current)}
-                    >
-                      <span className="text-sm text-secondary">{formData.time || "--:--"}</span>
-                      <input
-                        ref={timeInputRef}
-                        type="time"
-                        id="time"
-                        value={formData.time}
-                        onChange={handleChange}
-                        required
-                        className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent text-transparent opacity-0"
-                      />
-                      <div className="pointer-events-none absolute right-[12px]"><img src="/clock.svg" alt="Clock Icon" className="h-5 w-5" /></div>
+                  <div className="h-2 w-2 flex-shrink-0 rounded-full bg-grey/30 mb-5"></div>
+
+                  <div className="relative flex-1 cursor-pointer" onClick={() => openNativePicker(timeInputRef.current)}>
+                    <Input 
+                      label="⠀"
+                      id="time-display"
+                      placeholder=""
+                      value={formData.time || "--:-- --"}
+                      readOnly
+                      className="w-full pointer-events-none cursor-pointer text-secondary text-[15px]"
+                    />
+                    <input
+                      ref={timeInputRef}
+                      type="time"
+                      id="time"
+                      value={formData.time}
+                      onChange={handleChange}
+                      required
+                      className="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-transparent text-transparent opacity-0 z-10"
+                    />
+                    <div className="pointer-events-none absolute right-[12px] top-1/2 md:top-[64%] -translate-y-1/2 z-20">
+                      <img src="/clock.svg" alt="Clock Icon" className="h-5 w-5" />
                     </div>
                   </div>
                 </div>
-                <div className="relative">
-                  <Input label="Location*" placeholder="Location" id="location" value={formData.location} onChange={handleChange} required className="w-full pr-10" />
-                  <div className="pointer-events-none absolute right-[12px] bottom-[6px]"><img src="/location.svg" alt="Location Icon" className="h-5 w-5" /></div>
+                <div className="relative w-full">
+                  <Input label="Location*" placeholder="Location" id="location" value={formData.location} onChange={handleChange} required className="w-full pr-10 text-[15px]" />
+                  <div className="pointer-events-none absolute right-[12px] top-1/2 md:top-[64%] -translate-y-1/2 z-20">
+                    <img src="/location.svg" alt="Location Icon" className="h-5 w-5" />
+                  </div>
                 </div>
               </div>
             </section>
-
             <section>
               <div className="mb-8 flex items-center gap-2">
                 <img src="/tool.svg" alt="Tool Icon" className="h-7 w-7" />
-                <h2 className="text-[20px] font-semibold">Privacy Settings</h2>
+                <h2 className="text-[20px] font-semibold text-secondary">Privacy Settings</h2>
               </div>
               <div className="grid grid-cols-1 gap-x-16 gap-y-8 md:grid-cols-2">
                 <div className="flex select-none items-center justify-between gap-4 pl-3">
