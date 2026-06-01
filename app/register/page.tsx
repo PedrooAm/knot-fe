@@ -60,8 +60,20 @@ export default function Register() {
                     
                     <div className="mb-3 flex justify-center">
                         <div className="w-fit">
-                            <Logo />
+                          <div><Logo />
+                          <Button 
+                            variant={ButtonVariants.Primary} 
+                            type="submit" 
+                            className="mt-2 w-full rounded-lg py-2 text-sm font-bold shadow-md"
+                            disabled={isLoading}
+                        >
+                            {isLoading ? "Creating Account..." : "Sign up"}
+                        </Button>
+                            </div>  
+                            
+
                         </div>
+                        
                     </div>
 
                     {error && (
@@ -120,7 +132,7 @@ export default function Register() {
                     <div className="mt-4 text-center text-sm">
                         <p className="text-slate-500">
                             Already have an account?{" "}
-                            <a href="/login" className="font-bold text-primary hover:underline">Sign In</a>
+                            <a href="/login" className="font-bold text-[#FFC0CB] hover:underline">Sign In</a>
                         </p>
                     </div>
                 </div>

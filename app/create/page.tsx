@@ -72,7 +72,8 @@ export default function Event() {
         await uploadEventImage(createdEventId, imageFile);
       }
 
-      router.push("/main");
+      // Temporariamente redireciona para / para evitar o 404 localmente
+      router.push("/");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro ao criar evento");
     } finally {
@@ -283,7 +284,7 @@ export default function Event() {
                 type="button"
                 variant={ButtonVariants.Secondary}
                 className="h-[48px] min-w-[160px] rounded-xl text-[17px]"
-                onClick={() => router.push("/main")}
+                onClick={() => router.push("/")}
               >
                 Cancel
               </Button>
