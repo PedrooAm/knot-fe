@@ -91,7 +91,7 @@ export default function EventDetails() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(""); 
- const [selectedRole, setSelectedRole] = useState("");
+  const [selectedRole, setSelectedRole] = useState("Guest"); // Definido um valor padrão inicial válido
   const [guestSearch, setGuestSearch] = useState("");
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
@@ -262,7 +262,6 @@ export default function EventDetails() {
     loadAllEventData();
   }, [eventId, backendUsers, usersLoaded]);
 
-
   const userOptions = useMemo(() => {
     const alreadyInvited = new Set([
       ...confirmedGuests.map((g) => g.userId),
@@ -291,9 +290,7 @@ export default function EventDetails() {
 
   const filteredUserOptions = useMemo(() => {
     const search = guestSearch.trim().toLowerCase();
-
     if (!search) return userOptions;
-
     return userOptions.filter((user) =>
       user.label.toLowerCase().includes(search)
     );
@@ -304,7 +301,6 @@ export default function EventDetails() {
       label: g.name,
       value: g.id,
     }));
-
     return [{ label: "Assign", value: "" }, ...options];
   }, [confirmedGuests]);
 
@@ -404,7 +400,7 @@ export default function EventDetails() {
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-   setSelectedRole("");
+    setSelectedRole("Guest");
     setGuestSearch("");
     setSelectedUser(""); 
   };
@@ -543,7 +539,6 @@ export default function EventDetails() {
           <img src={imageSrc} alt={eventData?.title} className="w-full h-[380px] object-cover rounded-2xl" />
         </div>
 
-        
         <div className="w-full max-w-3xl mt-12">
           <div className="flex w-full bg-offwhite rounded-md overflow-hidden p-1">
             {tabs.map((tab) => {
@@ -643,19 +638,14 @@ export default function EventDetails() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                      {guest.role === "Manager" ? (
-                        <div className="w-[140px] h-10 flex items-center px-[11px] text-sm text-secondary border-2 border-secondary rounded-[7px] bg-white font-medium">
-                          Manager
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3 w-[140px]">
-                          <Dropdown
-                            options={roleOptions}
-                            selectedValue={guest.role}
-                            onChange={(val) => handleUpdateRole(guest.id, val as "Manager" | "Guest")}
-                          />
-                        </div>
-                      )}
+                      {/* ALTERAÇÃO AQUI: Removida a renderização estática para Managers */}
+                      <div className="flex items-center gap-3 w-[140px]">
+                        <Dropdown
+                          options={roleOptions}
+                          selectedValue={guest.role}
+                          onChange={(val) => handleUpdateRole(guest.id, val as "Manager" | "Guest")}
+                        />
+                      </div>
                       <button type="button" onClick={() => handleRemoveGuest(guest)} className="p-1.5 text-gray-500 hover:text-red-500 transition-colors cursor-pointer">
                         <Trash className="w-5 h-5" />
                       </button>
@@ -685,25 +675,25 @@ export default function EventDetails() {
                         </button>
                       </div>
 
-<div className="mt-6 flex flex-row gap-4 w-full">
-  <div className="flex-[3] min-w-[0px]">
-    <Dropdown
-      placeholder="Select or type a guest..."
-      options={userOptions}
-      selectedValue={selectedUser}
-      onChange={(val) => setSelectedUser(val)}
-    />
-  </div>
+                      <div className="mt-6 flex flex-row gap-4 w-full">
+                        <div className="flex-[3] min-w-[0px]">
+                          <Dropdown
+                            placeholder="Select or type a guest..."
+                            options={userOptions}
+                            selectedValue={selectedUser}
+                            onChange={(val) => setSelectedUser(val)}
+                          />
+                        </div>
 
-  <div className="flex-[1] min-w-[120px]">
-    <Dropdown
-      placeholder="Role"
-      options={roleOptions}
-      selectedValue={selectedRole}
-      onChange={(val) => setSelectedRole(val)}
-    />
-  </div>
-</div>
+                        <div className="flex-[1] min-w-[120px]">
+                          <Dropdown
+                            placeholder="Role"
+                            options={roleOptions}
+                            selectedValue={selectedRole}
+                            onChange={(val) => setSelectedRole(val)}
+                          />
+                        </div>
+                      </div>
 
                       <div className="mt-12 flex w-full items-center justify-end gap-4">
                         <Button type="button" variant={ButtonVariants.Secondary} className="h-[48px] min-w-[160px] rounded-xl text-[17px]" onClick={handleCloseModal}>Cancel</Button>
@@ -760,10 +750,8 @@ export default function EventDetails() {
                   
                   <button 
                     onClick={() => setIsItemModalOpen(false)} 
-                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" 
-                    style={{ color: "#4D8EF7", borderColor: "#4D8EF7", transform: "rotate(45deg)" }}
-                  >
-                    +
+                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" style={{ color: "#4D8EF7", borderColor: "#4D8EF7" }}>
+                          +
                   </button>
                 </div>
 
