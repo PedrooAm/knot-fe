@@ -13,6 +13,7 @@ import Dropdown from "@components/dropdown";
 import Button from "@components/buttons/Button";
 import { ButtonVariants } from "@type/components/button";
 import Input from "@components/input/Input";
+import RadioButton from "@components/radio/RadioButton";
 
 const ListIcon = ({ className = "w-6 h-6" }: { className?: string }) => (
   <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -91,8 +92,7 @@ export default function EventDetails() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState(""); 
-  const [selectedRole, setSelectedRole] = useState("Guest"); // Definido um valor padrão inicial válido
-  const [guestSearch, setGuestSearch] = useState("");
+  const [selectedRole, setSelectedRole] = useState("Guest"); 
 
   const [isItemModalOpen, setIsItemModalOpen] = useState(false);
   const [newItemName, setNewItemName] = useState("");
@@ -288,13 +288,7 @@ export default function EventDetails() {
       });
   }, [backendUsers, confirmedGuests, pendingGuests]);
 
-  const filteredUserOptions = useMemo(() => {
-    const search = guestSearch.trim().toLowerCase();
-    if (!search) return userOptions;
-    return userOptions.filter((user) =>
-      user.label.toLowerCase().includes(search)
-    );
-  }, [userOptions, guestSearch]);
+  
 
   const guestOptions = useMemo(() => {
     const options = confirmedGuests.map((g) => ({
@@ -401,7 +395,6 @@ export default function EventDetails() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedRole("Guest");
-    setGuestSearch("");
     setSelectedUser(""); 
   };
 
@@ -413,9 +406,10 @@ export default function EventDetails() {
 
       const itemPayload = {
         name: newItemName,
-        amount: newItemAmount || undefined,
-        type: newItemType,
-        status: "pending"
+        amount: newItemAmount ? parseInt(newItemAmount, 10) : 1, 
+        description: "",
+        assignedUserId: null,
+        isOptional: newItemType === "optional"
       };
 
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items`, {
@@ -434,7 +428,7 @@ export default function EventDetails() {
         name: createdItemFromBackend?.name ?? createdItemFromBackend?.Name ?? newItemName,
         amount: createdItemFromBackend?.amount ?? createdItemFromBackend?.Amount ?? newItemAmount,
         type: createdItemFromBackend?.type ?? createdItemFromBackend?.Type ?? newItemType,
-        status: createdItemFromBackend?.status ?? createdItemFromBackend?.Status ?? "pending"
+        assignedGuestId: createdItemFromBackend?.assignedUserId ?? createdItemFromBackend?.AssignedUserId ?? undefined
       };
 
       setItems((prev) => [...prev, createdItem]);
@@ -469,11 +463,12 @@ export default function EventDetails() {
 
     try {
       setError("");
-      const updatePayload = {
+     const updatePayload = {
         name: currentItem.name,
-        amount: currentItem.amount,
-        type: currentItem.type,
-        assignedGuestId: guestId || null
+        amount: currentItem.amount ? parseInt(currentItem.amount.toString(), 10) : 1,
+        description: "",
+        isOptional: currentItem.type === "optional", 
+        assignedUserId: guestId || null 
       };
 
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items/${itemId}`, {
@@ -617,7 +612,7 @@ export default function EventDetails() {
                 <h2 className="text-xl font-bold tracking-wide">Confirmed Guests</h2>
               </div>
 
-              <div className="border-t border-b border-slate-300 divide-y divide-slate-300">
+              <div className="">
                 {confirmedGuests.length === 0 && (
                   <p className="py-4 text-sm text-slate-400">No confirmed guests yet.</p>
                 )}
@@ -638,7 +633,6 @@ export default function EventDetails() {
                     </div>
 
                     <div className="flex items-center gap-4">
-                      {/* ALTERAÇÃO AQUI: Removida a renderização estática para Managers */}
                       <div className="flex items-center gap-3 w-[140px]">
                         <Dropdown
                           options={roleOptions}
@@ -710,7 +704,7 @@ export default function EventDetails() {
                 </div>
               </div>
 
-              <div className="border-t border-b border-slate-300 divide-y divide-slate-300">
+              <div className="">
                 {pendingGuests.length === 0 && <p className="py-4 text-sm text-slate-400">No pending guests.</p>}
                 {pendingGuests.map((guest) => (
                   <div key={guest.id} style={{ borderBottom: "2px solid #CCCCCC" }} className="flex items-center justify-between py-3.5 px-1">
@@ -737,123 +731,205 @@ export default function EventDetails() {
           </div>
         )}
         {activeTab === "items" && (
-          <div className="w-full max-w-3xl mt-10 space-y-12 text-left relative">
-            
-            {isItemModalOpen && (
-              <div className="absolute top-0 z-50 w-[480px] rounded-3xl border border-slate-200 bg-white p-8 text-left shadow-xl" style={{ right: "0px" }}>
-                
-                <div className="flex items-start justify-between mb-6">
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-800">Add a new Item</h3>
-                    <p className="text-xs text-slate-400 mt-0.5">Add an item for the event</p>
-                  </div>
-                  
-                  <button 
-                    onClick={() => setIsItemModalOpen(false)} 
-                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" style={{ color: "#4D8EF7", borderColor: "#4D8EF7" }}>
-                          +
-                  </button>
-                </div>
-
-                <div className="mt-5 flex gap-6">
-                  <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
-                    <input 
-                      type="radio" 
-                      name="itemType" 
-                      checked={newItemType === "required"}
-                      onChange={() => setNewItemType("required")}
-                    />
-                    Required
-                  </label>
-                  <label className="flex items-center gap-2 text-sm text-slate-600 cursor-pointer">
-                    <input 
-                      type="radio" 
-                      name="itemType" 
-                      checked={newItemType === "optional"}
-                      onChange={() => setNewItemType("optional")}
-                    />
-                    Optional
-                  </label>
-                </div>
-
-                <div className="mt-6 space-y-4">
-                  <Input 
-                    placeholder="Item Name" 
-                    value={newItemName} 
-                    onChange={(e) => setNewItemName(e.target.value)} 
-                  />
-                  <Input 
-                    placeholder="Amount / Quantity (Optional)" 
-                    value={newItemAmount} 
-                    onChange={(e) => setNewItemAmount(e.target.value)} 
-                  />
-                </div>
-
-                <div className="mt-12 flex w-full items-center justify-end gap-4">
-                  <Button type="button" variant={ButtonVariants.Secondary} className="h-[48px] min-w-[160px] rounded-xl text-[17px]" onClick={handleCloseItemModal}>Cancel</Button>
-                  <Button type="button" variant={ButtonVariants.Primary} className="h-[48px] min-w-[160px] rounded-xl text-[17px] shadow-md" onClick={handleAddItem} disabled={!newItemName || isLoadingItems}>
-                    {isLoadingItems ? "Adding..." : "Add Item"}
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between mb-4 w-full px-1">
-              <div className="flex items-center gap-3 text-primary">
-                <ListIcon className="w-8 h-8 text-primary" />
-                <h2 className="text-xl font-bold tracking-wide">Event Items</h2>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => setIsItemModalOpen((prev) => !prev)} 
-                className="px-5 py-2 text-primary border border-primary/50 hover:border-primary hover:bg-primary/5 font-semibold text-sm rounded-xl transition-all cursor-pointer"
-              >
-                Add Item
-              </button>
+  <div className="w-full max-w-3xl mt-10 space-y-10 text-left relative">
+    
+    {isItemModalOpen && (
+      <div className="absolute top-0 z-50 w-[540px] rounded-[32px] border border-slate-100 bg-white p-10 text-left shadow-2xl" style={{ right: "0px" }}>
+        <div className="flex items-start justify-between mb-8">
+          <div className="flex items-start gap-4">
+            <button 
+              onClick={() => setIsItemModalOpen(false)} 
+              className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" style={{ color: "#4D8EF7", borderColor: "#4D8EF7" }}>
+              +
+            </button>
+            <div>
+              <h3 className="text-2xl font-bold text-[#1E2E52]">Add a new Item</h3>
+              <p className="text-sm text-slate-500 mt-0.5">Add an item for the event</p>
             </div>
-
-            <div className="space-y-8">
-              <div>
-                <h4 className="text-lg font-bold text-slate-700 mb-3 flex items-center gap-2">Required Items</h4>
-                <div className="border-t border-b border-slate-300 divide-y divide-slate-300">
-                  {requiredItems.length === 0 && <p className="py-4 text-sm text-slate-400">No required items.</p>}
-                  {requiredItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between py-3 px-1">
-                      <div>
-                        <span className="font-medium">{item.name}</span>
-                        {item.amount && <span className="text-sm text-slate-500 ml-2">({item.amount})</span>}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Dropdown options={guestOptions} selectedValue={item.assignedGuestId || ""} onChange={(val) => handleAssignItem(item.id, val)} />
-                        <button type="button" onClick={() => handleRemoveItem(item.id)} className="p-1 text-gray-500 hover:text-red-500"><Trash className="w-5 h-5" /></button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <h4 className="text-lg font-bold text-slate-700 mb-3 flex items-center gap-2">Optional Items</h4>
-                <div className="border-t border-b border-slate-300 divide-y divide-slate-300">
-                  {optionalItems.length === 0 && <p className="py-4 text-sm text-slate-400">No optional items.</p>}
-                  {optionalItems.map((item) => (
-                    <div key={item.id} className="flex items-center justify-between py-3 px-1">
-                      <div>
-                        <span className="font-medium">{item.name}</span>
-                        {item.amount && <span className="text-sm text-slate-500 ml-2">({item.amount})</span>}
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <Dropdown options={guestOptions} selectedValue={item.assignedGuestId || ""} onChange={(val) => handleAssignItem(item.id, val)} />
-                        <button type="button" onClick={() => handleRemoveItem(item.id)} className="p-1 text-gray-500 hover:text-red-500"><Trash className="w-5 h-5" /></button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
           </div>
-        )}
+        </div>
+
+        <div className="mt-6 flex gap-10">
+          <RadioButton
+            label="Required item"
+            checked={newItemType === "required"}
+            onChange={() => setNewItemType("required")}
+          />
+          <RadioButton
+            label="Optional item"
+            checked={newItemType === "optional"}
+            onChange={() => setNewItemType("optional")}
+          />
+        </div>
+
+        <div className="mt-8 space-y-6">
+          <div className="space-y-2">
+            <label className="block text-lg font-semibold text-zinc-700">Item name</label>
+            <Input 
+              placeholder="Type here" 
+              value={newItemName} 
+              onChange={(e) => setNewItemName(e.target.value)} 
+              className="w-full h-14 rounded-2xl border-zinc-300 text-base"
+            />
+          </div>
+          
+          <div className="space-y-2 w-[45%]">
+  <label className="block text-lg font-semibold text-zinc-700">Amount</label>
+  <Input 
+    type="text"
+    inputMode="numeric"
+    pattern="[0-9]*"
+    placeholder="Type here" 
+    value={newItemAmount} 
+    onChange={(e) => {
+      const onlyNumbers = e.target.value.replace(/[^0-9]/g, "");
+      setNewItemAmount(onlyNumbers);
+    }} 
+    className="w-full h-14 rounded-2xl border-zinc-300 text-base"
+  />
+</div>
+        </div>
+
+        <div className="mt-10 flex w-full items-center justify-end gap-4">
+          <Button 
+            type="button" 
+            variant={ButtonVariants.Secondary} 
+            className="h-[54px] min-w-[140px] rounded-2xl text-xl font-medium border-zinc-300 text-blue-500 hover:bg-slate-50" 
+            onClick={handleCloseItemModal}
+          >
+            Cancel
+          </Button>
+          
+          <Button 
+            type="button" 
+            variant={ButtonVariants.Primary} 
+            className="h-[54px] min-w-[140px] rounded-2xl text-xl font-medium shadow-sm bg-[#4D8EF7] text-white" 
+            onClick={handleAddItem} 
+            disabled={!newItemName || isLoadingItems}
+          >
+            {isLoadingItems ? "Adding..." : "Create"}
+          </Button>
+        </div>
+      </div>
+    )}
+
+    <div className="flex items-center justify-between mb-4 w-full px-1">
+      <div className="flex items-center gap-3 text-primary">
+      </div>
+      <button 
+        type="button" 
+        onClick={() => setIsItemModalOpen((prev) => !prev)} 
+        className="px-5 py-2 text-primary border border-primary/50 hover:border-primary hover:bg-primary/5 font-semibold text-sm rounded-xl transition-all cursor-pointer"
+      >
+        Add Item
+      </button>
+    </div>
+    <div className="space-y-10">
+  <div>
+    <div className="flex items-center gap-3 mb-4 text-primary">
+      <ListIcon className="w-8 h-8" />
+      <h4 className="text-xl font-bold text-slate-700 tracking-wide">
+        Required Items
+      </h4>
+    </div>
+
+    <div>
+      {requiredItems.length === 0 && (
+        <p className="py-4 text-sm text-slate-400">No required items.</p>
+      )}
+      {requiredItems.map((item, index) => (
+        <div 
+          key={item.id} 
+          style={{ borderBottom: "2px solid #CCCCCC" }} 
+          className="flex items-center justify-between py-3.5 px-1"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-7 h-7 flex items-center justify-center rounded-full border-2 border-blue-500 text-blue-500 font-semibold text-sm flex-shrink-0">
+              {index + 1}
+            </div>
+            <div>
+              <span className="font-medium text-[15px]">{item.name}</span>
+              {item.amount && (
+                <span className="text-sm text-slate-500 ml-2">({item.amount})</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 w-[180px]">
+              <Dropdown 
+                options={guestOptions} 
+                selectedValue={item.assignedGuestId || ""} 
+                onChange={(val) => handleAssignItem(item.id, val)} 
+              />
+            </div>
+            <button 
+              type="button" 
+              onClick={() => handleRemoveItem(item.id)} 
+              className="p-1.5 text-gray-500 hover:text-red-500 transition-colors cursor-pointer"
+            >
+              <Trash className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <div>
+    <div className="flex items-center gap-3 mb-4 text-primary">
+      <ListIcon className="w-8 h-8" />
+      <h4 className="text-xl font-bold text-slate-700 tracking-wide">
+        Optional Items
+      </h4>
+    </div>
+
+    <div>
+      {optionalItems.length === 0 && (
+        <p className="py-4 text-sm text-slate-400">No optional items.</p>
+      )}
+      {optionalItems.map((item, index) => (
+        <div 
+          key={item.id} 
+          style={{ borderBottom: "2px solid #CCCCCC" }} 
+          className="flex items-center justify-between py-3.5 px-1"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-7 h-7 flex items-center justify-center rounded-full border-2 border-blue-500 text-blue-500 font-semibold text-sm flex-shrink-0">
+              {index + 1}
+            </div>
+            <div>
+              <span className="font-medium text-[15px]">{item.name}</span>
+              {item.amount && (
+                <span className="text-sm text-slate-500 ml-2">({item.amount})</span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 w-[180px]">
+              <Dropdown 
+                options={guestOptions} 
+                selectedValue={item.assignedGuestId || ""} 
+                onChange={(val) => handleAssignItem(item.id, val)} 
+              />
+            </div>
+            <button 
+              type="button" 
+              onClick={() => handleRemoveItem(item.id)} 
+              className="p-1.5 text-gray-500 hover:text-red-500 transition-colors cursor-pointer"
+            >
+              <Trash className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</div>
+
+  </div>
+)}
       </main>
     </div>
   );
