@@ -82,6 +82,11 @@ export const getEventsForUser = async (userId: string): Promise<EventType[]> => 
   return apiClient(`/event/participating/${userId}`);
 };
 
+export const getEventsByCreator = async (userId: string): Promise<EventType[]> => {
+  if (typeof window === "undefined" || !userId) return [];
+  return apiClient(`/event?CreatorUserId=${userId}`);
+};
+
 export const getParticipantsForEvent = async (eventId: string): Promise<eventParticipant[]> => {
   if (typeof window === "undefined" || !eventId || eventId === "undefined") return [];
   
@@ -92,6 +97,9 @@ export const getParticipantsForEvent = async (eventId: string): Promise<eventPar
 export const updateInvitationStatus = async (eventId: string, userId: string, hasAccepted: boolean): Promise<void> => {
   return apiClient(`/event/${eventId}/participants/${userId}`, {
     method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify(hasAccepted),
   });
 };

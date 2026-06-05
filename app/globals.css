@@ -8,7 +8,6 @@
 
   --color-primary: #4D8EF7;
   --color-secondary: #0F305A;
-  --color-tertiary: #4A6FA5; 
 
   --color-check: #07A737;
   --color-close: #ff0000;
@@ -25,10 +24,10 @@
   --color-ui-dark-blue: #0F305A;
 }
 
-@theme inline {
+  @theme inline {
+
   --color-white: var(--color-white);
   --color-secondary: var(--color-secondary);
-  --color-tertiary: var(--color-tertiary); 
 
   --color-close-effect: var(--color-close-effect);
   --color-check-effect: var(--color-check-effect);
