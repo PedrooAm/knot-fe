@@ -51,24 +51,21 @@ export default function Event() {
     setError("");
 
     try {
-      const eventTime = formData.time ? formData.time : "00:00";
-      const formattedDate = `${formData.date}T${eventTime}:00.000Z`;
-
       const createdEvent = await createEvent({
         title: formData.title,
         description: formData.description,
-        date: formattedDate,
+        date: `${formData.date}T${formData.time}:00.000Z`,
         location: formData.location,
         isPrivate: formData.isPrivate,
         canGuestsInvite: formData.canGuestsInvite,
       });
 
-      const createdEventId = createdEvent?.id ?? createdEvent?.id;
+      const createdEventId = createdEvent?.id;
 
       if (imageFile) {
         if (!createdEventId) {
           throw new Error(
-            "Evento criado com sucesso, mas o ID do evento não foi retornado pelo servidor para associar a imagem."
+            "Evento criado com sucesso, mas o ID não foi retornado pelo servidor."
           );
         }
 
@@ -100,7 +97,7 @@ export default function Event() {
           <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-tertiary"></div>
 
           {error && (
-            <div className="mx-auto mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-500 font-mono">
+            <div className="mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-500">
               {error}
             </div>
           )}
