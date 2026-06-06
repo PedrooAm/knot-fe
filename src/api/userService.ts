@@ -29,6 +29,7 @@ export const getUsers = async (): Promise<User[]> => {
   const token = localStorage.getItem("token");
   if (!token) return [];
 
+
   return apiClient("/user");
 };
 
