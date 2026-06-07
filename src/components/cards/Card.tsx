@@ -14,6 +14,7 @@ import Close from "@icons/Close";
 
 const Card: React.FC<CardProps> = ({ 
   id, 
+  participantEventId,
   title, 
   image, 
   location, 
@@ -28,6 +29,7 @@ const Card: React.FC<CardProps> = ({
   
   const [localIsPending, setLocalIsPending] = useState<boolean>(!!isPending);
   const [isHidden, setIsHidden] = useState<boolean>(false);
+  const [isUpdatingInvitation, setIsUpdatingInvitation] = useState<boolean>(false);
 
   useEffect(() => {
     setLocalIsPending(!!isPending);
@@ -38,11 +40,12 @@ const Card: React.FC<CardProps> = ({
   }, [confirmedCount]);
 
   useEffect(() => {
-    if (!id || id === "undefined" || id === "") return;
+    const eventIdForParticipants = String(participantEventId || "").trim();
+    if (!eventIdForParticipants || eventIdForParticipants === "undefined") return;
 
     const fetchConfirmedCount = async () => {
       try {
-        const participants = await getParticipantsForEvent(id);
+        const participants = await getParticipantsForEvent(eventIdForParticipants);
         
         if (participants && Array.isArray(participants)) {
           const totalConfirmed = participants.filter((p: any) => {
@@ -56,30 +59,45 @@ const Card: React.FC<CardProps> = ({
             );
           }).length;
           
-          setLiveHeadcount(totalConfirmed);
+          setLiveHeadcount(Math.max(totalConfirmed, confirmedCount || 0));
         }
       } catch (err) {
-        console.error(`[Card Error] Failed loading participants for event ${id}:`, err);
+        console.error(`[Card Error] Failed loading participants for event ${eventIdForParticipants}:`, err);
       }
     };
 
     fetchConfirmedCount();
-  }, [id]);
+  }, [participantEventId, confirmedCount]);
 
   const handleAcceptClick = async (e: React.MouseEvent) => {
     e.stopPropagation(); 
-    if (id && onAccept) {
+    if (onAccept && !isUpdatingInvitation) {
+      const previousHeadcount = liveHeadcount;
+      setIsUpdatingInvitation(true);
       setLocalIsPending(false);
-      setLiveHeadcount((prev) => prev + 1);
-      await onAccept(id);
+      setLiveHeadcount(previousHeadcount + 1);
+      try {
+        await onAccept(id || "");
+      } catch (error) {
+        console.error(`[Card Error] Failed accepting invitation for event ${id}:`, error);
+      } finally {
+        setIsUpdatingInvitation(false);
+      }
     }
   };
 
   const handleDeclineClick = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (id && onDecline) {
+    if (onDecline && !isUpdatingInvitation) {
+      setIsUpdatingInvitation(true);
       setIsHidden(true);
-      await onDecline(id);
+      try {
+        await onDecline(id || "");
+      } catch (error) {
+        console.error(`[Card Error] Failed declining invitation for event ${id}:`, error);
+      } finally {
+        setIsUpdatingInvitation(false);
+      }
     }
   };
 
@@ -113,6 +131,7 @@ const Card: React.FC<CardProps> = ({
                 <Button 
                   variant={ButtonVariants.Accept}
                   onClick={handleAcceptClick}
+                  disabled={isUpdatingInvitation}
                   className="w-10 h-[26px] text-white flex items-center justify-center font-bold shadow-sm transition-colors border-none"
                   title="Accept invitation"
                 >
@@ -121,6 +140,7 @@ const Card: React.FC<CardProps> = ({
                 <Button 
                   variant={ButtonVariants.Reject}
                   onClick={handleDeclineClick}
+                  disabled={isUpdatingInvitation}
                   className="w-10 h-[26px] text-white flex items-center justify-center font-bold shadow-md transition-colors border-none"
                   title="Decline invitation"
                 >

@@ -12,8 +12,63 @@ import EventTabs from "@components/menu";
 import Card from "@components/cards"; 
 import Navbar from "@components/navbar";
 
+const getEventId = (event: any) =>
+  String(
+    event.id ??
+      event.Id ??
+      event.ID ??
+      event._id ??
+      event.eventId ??
+      event.EventId ??
+      event.eventID ??
+      event.EventID ??
+      event.event_id ??
+      event.Event_Id ??
+      ""
+  );
+
+const getEventActionKey = (event: any) => {
+  const eventId = getEventId(event);
+  if (eventId) return eventId;
+
+  return [
+    event.title ?? event.Title ?? "untitled",
+    event.startDate ?? event.StartDate ?? "",
+    event.location ?? event.Location ?? "",
+  ].join("|");
+};
+
+const getParticipantEventId = (participant: any) =>
+  String(participant.eventId ?? participant.EventId ?? participant.event?.id ?? participant.Event?.Id ?? "");
+
+const getParticipantUserId = (participant: any) =>
+  String(participant.userId ?? participant.UserId ?? participant.user?.id ?? participant.User?.Id ?? "");
+
+const getParticipantId = (participant: any) =>
+  String(participant.id ?? participant.Id ?? participant.participantId ?? participant.ParticipantId ?? "");
+
+const isEventManager = (event: any, userId: string) => {
+  const creatorId = String(event.creatorId ?? event.CreatorId ?? "");
+  return !!((event.isManager ?? event.IsManager) || (creatorId && creatorId === userId));
+};
+
+const hasAcceptedInvitation = (event: any, userId: string) =>
+  isEventManager(event, userId) || event.hasAccepted === true || event.HasAccepted === true;
+
+const getConfirmedCount = (event: any) =>
+  Number(event.confirmedCount ?? event.ConfirmedCount ?? 0);
+
+const getSavedInvitationActions = () => {
+  try {
+    const savedActions = localStorage.getItem("event_invitation_choices");
+    return savedActions ? JSON.parse(savedActions) : {};
+  } catch {
+    return {};
+  }
+};
+
 export default function Home() {
-  const { currentUserId, eventsList, loading } = useUserContext();
+  const { currentUser, currentUserId, eventsList, participantsList, loading } = useUserContext();
 
   const [activeTab, setActiveTab] = useState("all");
   const [localEvents, setLocalEvents] = useState<any[]>([]);
@@ -23,7 +78,21 @@ export default function Home() {
   const [searchDate, setSearchDate] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("all");
 
-  const userId: string = String(currentUserId || "");
+  const userId: string = String(currentUser?.id || (currentUser as any)?.Id || currentUserId || "");
+
+  const userIdCandidates = useMemo(() => {
+    return Array.from(
+      new Set(
+        [
+          currentUser?.id,
+          (currentUser as any)?.Id,
+          currentUserId,
+        ]
+          .map((id) => String(id || "").trim())
+          .filter(Boolean)
+      )
+    );
+  }, [currentUser, currentUserId]);
 
   useEffect(() => {
     if (!loading && !currentUserId) {
@@ -34,22 +103,26 @@ export default function Home() {
   useEffect(() => {
     if (!eventsList || !currentUserId) return;
 
-    const savedActions = localStorage.getItem("event_invitation_choices");
-    const actionsMap = savedActions ? JSON.parse(savedActions) : {};
+    const actionsMap = getSavedInvitationActions();
 
     const mergedEvents = eventsList
       .filter((event: any) => {
-        const idStr = String(event.id || event.Id || event._id || "");
-        return actionsMap[idStr] !== "declined";
+        const actionKey = getEventActionKey(event);
+        return actionsMap[actionKey] !== "declined";
       })
       .map((event: any) => {
-        const idStr = String(event.id || event.Id || event._id || "");
+        const actionKey = getEventActionKey(event);
 
-        if (actionsMap[idStr] === "accepted") {
+        if (actionsMap[actionKey] === "accepted") {
+          const alreadyAccepted = event.hasAccepted === true || event.HasAccepted === true;
+          const confirmedCount = getConfirmedCount(event) + (alreadyAccepted ? 0 : 1);
+
           return {
             ...event,
             hasAccepted: true,
             HasAccepted: true,
+            confirmedCount,
+            ConfirmedCount: confirmedCount,
           };
         }
         return event;
@@ -82,34 +155,60 @@ export default function Home() {
     { value: "pending", label: "Pending Invitation" },
   ];
 
-  const handleInvitationUpdate = async (eventId: string, accept: boolean) => {
-    const targetId = String(eventId);
+  const handleInvitationUpdate = async (eventActionKey: string, accept: boolean) => {
+    const targetKey = String(eventActionKey);
+    const targetEvent = localEvents.find((event) => getEventActionKey(event) === targetKey);
+    const syncEventId = targetEvent ? getEventId(targetEvent) : targetKey;
 
     setLocalEvents((prevEvents) => {
       if (!accept) {
-        return prevEvents.filter((e) => String(e.id || e.Id || e._id || "") !== targetId);
+        return prevEvents.filter((e) => getEventActionKey(e) !== targetKey);
       }
       return prevEvents.map((e) => {
-        if (String(e.id || e.Id || e._id || "") === targetId) {
+        if (getEventActionKey(e) === targetKey) {
+          const alreadyAccepted = e.hasAccepted === true || e.HasAccepted === true;
+          const confirmedCount = getConfirmedCount(e) + (alreadyAccepted ? 0 : 1);
+
           return {
             ...e,
             hasAccepted: true,
             HasAccepted: true,
+            confirmedCount,
+            ConfirmedCount: confirmedCount,
           };
         }
         return e;
       });
     });
 
-    const savedActions = localStorage.getItem("event_invitation_choices");
-    const actionsMap = savedActions ? JSON.parse(savedActions) : {};
-    actionsMap[targetId] = accept ? "accepted" : "declined";
-    localStorage.setItem("event_invitation_choices", JSON.stringify(actionsMap));
+    const actionsMap = getSavedInvitationActions();
+    actionsMap[targetKey] = accept ? "accepted" : "declined";
+    try {
+      localStorage.setItem("event_invitation_choices", JSON.stringify(actionsMap));
+    } catch (error) {
+      console.warn("Saving invitation choice failed", error);
+    }
+
+    const matchingParticipants = participantsList.filter((participant: any) => {
+      if (getParticipantEventId(participant) !== syncEventId) return false;
+      const participantUserId = getParticipantUserId(participant);
+      return !participantUserId || userIdCandidates.includes(participantUserId);
+    });
+
+    const participantIdCandidates = matchingParticipants
+      .map(getParticipantId)
+      .filter(Boolean);
+
+    const updateIdCandidates = Array.from(
+      new Set([...userIdCandidates, ...participantIdCandidates].filter(Boolean))
+    );
 
     try {
-      await updateInvitationStatus(eventId, userId, accept);
+      if (syncEventId) {
+        await updateInvitationStatus(syncEventId, updateIdCandidates, accept);
+      }
     } catch (error) {
-      console.warn("sync failed", error);
+      console.warn("Invitation update failed", error);
     }
   };
 
@@ -118,17 +217,8 @@ export default function Home() {
     const now = new Date();
 
     return localEvents.filter((event: any) => {
-
-      const isCreator = event.creatorId === userId || event.CreatorId === userId;
-      const inlineManagerFlag = event.isManager ?? event.IsManager;
-      const isManager = !!(inlineManagerFlag || isCreator);
-
-      let hasAccepted = false;
-      if (isManager) {
-        hasAccepted = true;
-      } else if (event.hasAccepted === true || event.HasAccepted === true) {
-        hasAccepted = true;
-      }
+      const isManager = isEventManager(event, userId);
+      const hasAccepted = hasAcceptedInvitation(event, userId);
 
       const eventDate = new Date(event.endDate ?? (event.EndDate ?? (event.startDate ?? event.StartDate)));
 
@@ -198,7 +288,6 @@ export default function Home() {
               value={searchName}
               onChange={(e: any) => setSearchName(e.target.value)}
             />
-
             <div>
               <span className="block text-xs font-semibold text-secondary mb-1">
                 Status
@@ -209,7 +298,6 @@ export default function Home() {
                 options={statusOptions}
                 onChange={(value) => setSelectedStatus(value)}
               />
-
             </div>
 
             <Input 
@@ -229,8 +317,6 @@ export default function Home() {
                 options={locationOptions}
                 onChange={(value) => setSelectedLocation(value)}
               />
-
-
             </div>
 
             <div className="flex justify-center flex-col items-center gap-2 pt-2">
@@ -279,27 +365,22 @@ export default function Home() {
 
                  const rawImagePath = event.imageUrl || event.ImageUrl || event.image || event.Image;
                  const imageSrc = getAbsoluteAssetUrl(rawImagePath);
-                 const currentEventId = String(event.id || event.Id || event._id || "");
+                 const currentEventId = getEventId(event);
+                 const eventActionKey = getEventActionKey(event);
 
-                 const isCreator = event.creatorId === userId || event.CreatorId === userId;
-                 const isManager = !!((event.isManager ?? event.IsManager) || isCreator);
-
-                 let hasAccepted = false;
-                 if (isManager) {
-                   hasAccepted = true;
-                 } else if (event.hasAccepted === true || event.HasAccepted === true) {
-                   hasAccepted = true;
-                 }
+                 const isManager = isEventManager(event, userId);
+                 const hasAccepted = hasAcceptedInvitation(event, userId);
 
                  const isCardPending = !hasAccepted && !isManager;
                  const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
 
                  const CardComponent = Card as any;
-                 const strictKey = `${activeTab}-${currentEventId || index}-${hasAccepted}-${isCardPending}`;
+                 const strictKey = `${activeTab}-${eventActionKey || index}-${hasAccepted}-${isCardPending}`;
 
                  return (
                   <CardComponent 
-                    id={currentEventId}
+                    id={eventActionKey}
+                    participantEventId={currentEventId}
                     key={strictKey} 
                     title={event.title || event.Title || "Untitled Event"}
                     image={imageSrc} 

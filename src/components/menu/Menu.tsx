@@ -3,6 +3,17 @@
 import { useState, useMemo } from 'react';
 import { MenuProps } from '@type/components/menu';
 
+const isEventManager = (event: any, currentUserId?: string) => {
+  const creatorId = String(event.creatorId ?? event.CreatorId ?? "");
+  return !!(
+    (event.isManager ?? event.IsManager) ||
+    (currentUserId && creatorId && creatorId === String(currentUserId))
+  );
+};
+
+const hasAcceptedInvitation = (event: any, currentUserId?: string) =>
+  isEventManager(event, currentUserId) || event.hasAccepted === true || event.HasAccepted === true;
+
 const EventTabs = ({ events, currentUserId, onTabChange }: MenuProps) => {
   const [activeTab, setActiveTab] = useState('all');
 
@@ -10,18 +21,8 @@ const EventTabs = ({ events, currentUserId, onTabChange }: MenuProps) => {
     const now = new Date();
 
     const enrichedEvents = events.map((event: any) => {
-      const isCreator = event.creatorId === currentUserId || event.CreatorId === currentUserId;
-      const manager = !!((event.isManager ?? event.IsManager) || isCreator);
-
-      let accepted = false;
-      if (manager) {
-        accepted = true;
-      } else if (event.hasAccepted !== undefined || event.HasAccepted !== undefined) {
-        accepted = !!(event.hasAccepted ?? event.HasAccepted);
-      } else {
-        const titleLower = String(event.title || event.Title || "").toLowerCase();
-        accepted = titleLower.includes("birthday");
-      }
+      const manager = isEventManager(event, currentUserId);
+      const accepted = hasAcceptedInvitation(event, currentUserId);
 
       return {
         ...event,
