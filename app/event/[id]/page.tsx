@@ -181,7 +181,7 @@ export default function EventDetails() {
         }
       } catch (err) {
         console.error("Erro ao buscar utilizadores:", err);
-      } finally {
+      } {
         setIsLoadingUsers(false);
         setUsersLoaded(true);
       }
@@ -234,7 +234,7 @@ export default function EventDetails() {
             event.EventDate,
           endDate: event.endDate ?? event.EndDate,
           capacity: event.capacity ?? event.Capacity,
-          perPerson: event.perPerson ?? event.PerPerson,
+          perPerson: event.pricePerPerson ?? event.PricePerPerson ?? event.perPerson ?? event.PerPerson,
           imageUrl: event.imageUrl ?? event.ImageUrl,
         });
 
@@ -254,7 +254,7 @@ export default function EventDetails() {
         }
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Erro ao carregar dados");
-      } finally {
+      }  {
         setIsLoading(false);
       }
     };
@@ -287,8 +287,6 @@ export default function EventDetails() {
         };
       });
   }, [backendUsers, confirmedGuests, pendingGuests]);
-
-  
 
   const guestOptions = useMemo(() => {
     const options = confirmedGuests.map((g) => ({
@@ -387,7 +385,7 @@ export default function EventDetails() {
       handleCloseModal();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error inviting user");
-    } finally {
+    }  {
       setIsLoadingUsers(false);
     }
   };
@@ -435,7 +433,7 @@ export default function EventDetails() {
       handleCloseItemModal();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro ao criar item");
-    } finally {
+    }  {
       setIsLoadingItems(false);
     }
   };
@@ -463,7 +461,7 @@ export default function EventDetails() {
 
     try {
       setError("");
-     const updatePayload = {
+      const updatePayload = {
         name: currentItem.name,
         amount: currentItem.amount ? parseInt(currentItem.amount.toString(), 10) : 1,
         description: "",
@@ -524,13 +522,15 @@ export default function EventDetails() {
         <h1 className="text-center text-4xl font-semibold">{eventData?.title}</h1>
         <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-tertiary"></div>
 
+       
+
         {error && (
           <div className="w-full max-w-3xl mt-6 whitespace-pre-line rounded-lg border border-red-200 bg-red-50 p-3 text-left font-mono text-sm text-red-500">
             {error}
           </div>
         )}
 
-        <div className="mt-12 w-full max-w-3xl">
+        <div className="mt-8 w-full max-w-3xl">
           <img src={imageSrc} alt={eventData?.title} className="w-full h-[380px] object-cover rounded-2xl" />
         </div>
 
@@ -590,15 +590,19 @@ export default function EventDetails() {
                   <Box />
                   <h2>Capacity</h2>
                 </div>
-                <p className="text-slate-600 text-[17px] pl-1">{eventData?.capacity || "Unlimited"}</p>
+                <p className="text-slate-600 text-[17px] pl-1">
+                  {eventData?.capacity ? `${eventData.capacity} guests max` : "Unlimited"}
+                </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-slate-800 font-semibold text-2xl tracking-wide">
                   <Money />
-                  <h2>Per person</h2>
+                  <h2>Price per person</h2>
                 </div>
-                <p className="text-slate-600 text-[17px] pl-1">{eventData?.perPerson ? `${eventData.perPerson}€` : "Free"}</p>
+                <p className="text-slate-600 text-[17px] pl-1">
+                  {eventData?.perPerson && eventData.perPerson > 0 ? `${eventData.perPerson}€` : "Free"}
+                </p>
               </div>
             </div>
           </div>
@@ -612,7 +616,7 @@ export default function EventDetails() {
                 <h2 className="text-xl font-bold tracking-wide">Confirmed Guests</h2>
               </div>
 
-              <div className="">
+              <div>
                 {confirmedGuests.length === 0 && (
                   <p className="py-4 text-sm text-slate-400">No confirmed guests yet.</p>
                 )}
@@ -704,7 +708,7 @@ export default function EventDetails() {
                 </div>
               </div>
 
-              <div className="">
+              <div>
                 {pendingGuests.length === 0 && <p className="py-4 text-sm text-slate-400">No pending guests.</p>}
                 {pendingGuests.map((guest) => (
                   <div key={guest.id} style={{ borderBottom: "2px solid #CCCCCC" }} className="flex items-center justify-between py-3.5 px-1">
@@ -730,102 +734,71 @@ export default function EventDetails() {
             </div>
           </div>
         )}
+
         {activeTab === "items" && (
-  <div className="w-full max-w-3xl mt-10 space-y-10 text-left relative">
-    
-    {isItemModalOpen && (
-      <div className="absolute top-0 z-50 w-[540px] rounded-[32px] border border-slate-100 bg-white p-10 text-left shadow-2xl" style={{ right: "0px" }}>
-        <div className="flex items-start justify-between mb-8">
-          <div className="flex items-start gap-4">
-            <button 
-              onClick={() => setIsItemModalOpen(false)} 
-              className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" style={{ color: "#4D8EF7", borderColor: "#4D8EF7" }}>
-              +
-            </button>
-            <div>
-              <h3 className="text-2xl font-bold text-[#1E2E52]">Add a new Item</h3>
-              <p className="text-sm text-slate-500 mt-0.5">Add an item for the event</p>
-            </div>
-          </div>
-        </div>
+          <div className="w-full max-w-3xl mt-10 space-y-10 text-left relative">
+            {isItemModalOpen && (
+              <div className="absolute top-0 z-50 w-[540px] rounded-[32px] border border-slate-100 bg-white p-10 text-left shadow-2xl" style={{ right: "0px" }}>
+                <div className="flex items-start justify-between mb-8">
+                  <div className="flex items-start gap-4">
+                    <button 
+                      onClick={() => setIsItemModalOpen(false)} 
+                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 text-xl font-bold leading-none transition focus:outline-none hover:bg-blue-50" style={{ color: "#4D8EF7", borderColor: "#4D8EF7" }}>
+                      +
+                    </button>
+                    <div>
+                      <h3 className="text-2xl font-bold text-[#1E2E52]">Add a new Item</h3>
+                      <p className="text-sm text-slate-500 mt-0.5">Add an item for the event</p>
+                    </div>
+                  </div>
+                </div>
 
-        <div className="mt-6 flex gap-10">
-          <RadioButton
-            label="Required item"
-            checked={newItemType === "required"}
-            onChange={() => setNewItemType("required")}
-          />
-          <RadioButton
-            label="Optional item"
-            checked={newItemType === "optional"}
-            onChange={() => setNewItemType("optional")}
-          />
-        </div>
+                <div className="mt-6 flex gap-10">
+                  <RadioButton
+                    label="Required item"
+                    checked={newItemType === "required"}
+                    onChange={() => setNewItemType("required")}
+                  />
+                  <RadioButton
+                    label="Optional item"
+                    checked={newItemType === "optional"}
+                    onChange={() => setNewItemType("optional")}
+                  />
+                </div>
 
-        <div className="mt-8 space-y-6">
-          <div className="space-y-2">
-            <label className="block text-lg font-semibold text-zinc-700">Item name</label>
-            <Input 
-              placeholder="Type here" 
-              value={newItemName} 
-              onChange={(e) => setNewItemName(e.target.value)} 
-              className="w-full h-14 rounded-2xl border-zinc-300 text-base"
-            />
-          </div>
-          
-          <div className="space-y-2 w-[45%]">
-  <label className="block text-lg font-semibold text-zinc-700">Amount</label>
-  <Input 
-    type="text"
-    inputMode="numeric"
-    pattern="[0-9]*"
-    placeholder="Type here" 
-    value={newItemAmount} 
-    onChange={(e) => {
-      const onlyNumbers = e.target.value.replace(/[^0-9]/g, "");
-      setNewItemAmount(onlyNumbers);
-    }} 
-    className="w-full h-14 rounded-2xl border-zinc-300 text-base"
-  />
-</div>
-        </div>
+                <div className="mt-8 space-y-6">
+                  <div className="space-y-2">
+                    <label className="block text-lg font-semibold text-zinc-700">Item name</label>
+                    <Input 
+                      placeholder="Type here" 
+                      value={newItemName} 
+                      onChange={(e) => setNewItemName(e.target.value)} 
+                      className="w-full h-14 rounded-2xl border-zinc-300 text-base"
+                    />
+                  </div>
+                  
+                  <div className="space-y-2 w-[45%]">
+                    <label className="block text-lg font-semibold text-zinc-700">Amount</label>
+                    <Input 
+                      type="text"
+                      placeholder="Amount"
+                      value={newItemAmount}
+                      onChange={(e) => setNewItemAmount(e.target.value)}
+                      className="w-full h-14 rounded-2xl border-zinc-300 text-base"
+                    />
+                  </div>
+                </div>
 
-        <div className="mt-10 flex w-full items-center justify-end gap-4">
-          <Button 
-            type="button" 
-            variant={ButtonVariants.Secondary} 
-            className="h-[54px] min-w-[140px] rounded-2xl text-xl font-medium border-zinc-300 text-blue-500 hover:bg-slate-50" 
-            onClick={handleCloseItemModal}
-          >
-            Cancel
-          </Button>
-          
-          <Button 
-            type="button" 
-            variant={ButtonVariants.Primary} 
-            className="h-[54px] min-w-[140px] rounded-2xl text-xl font-medium shadow-sm bg-[#4D8EF7] text-white" 
-            onClick={handleAddItem} 
-            disabled={!newItemName || isLoadingItems}
-          >
-            {isLoadingItems ? "Adding..." : "Create"}
-          </Button>
-        </div>
-      </div>
-    )}
+                <div className="mt-12 flex w-full items-center justify-end gap-4">
+                  <Button type="button" variant={ButtonVariants.Secondary} className="h-[48px] min-w-[160px] rounded-xl text-[17px]" onClick={handleCloseItemModal}>Cancel</Button>
+                  <Button type="button" variant={ButtonVariants.Primary} className="h-[48px] min-w-[160px] rounded-xl text-[17px] shadow-md" onClick={handleAddItem} disabled={!newItemName || isLoadingItems}>
+                    {isLoadingItems ? "Adding..." : "Add"}
+                  </Button>
+                </div>
+              </div>
+            )}
 
-    <div className="flex items-center justify-between mb-4 w-full px-1">
-      <div className="flex items-center gap-3 text-primary">
-      </div>
-      <button 
-        type="button" 
-        onClick={() => setIsItemModalOpen((prev) => !prev)} 
-        className="px-5 py-2 text-primary border border-primary/50 hover:border-primary hover:bg-primary/5 font-semibold text-sm rounded-xl transition-all cursor-pointer"
-      >
-        Add Item
-      </button>
-    </div>
-    <div className="space-y-10">
-  <div>
+          <div>
     <div className="flex items-center gap-3 mb-4 text-primary">
       <ListIcon className="w-8 h-8" />
       <h4 className="text-xl font-bold text-slate-700 tracking-wide">
@@ -926,10 +899,8 @@ export default function EventDetails() {
       ))}
     </div>
   </div>
-</div>
-
-  </div>
-)}
+          </div>
+        )}
       </main>
     </div>
   );
