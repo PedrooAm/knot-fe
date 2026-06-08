@@ -6,7 +6,6 @@ import { updateInvitationStatus, getEventsByCreator } from "@api/userService";
 import Button from "@components/buttons";
 import { ButtonVariants } from "@type/components/button";
 import Input from "@components/input";
-import Dropdown from "@components/dropdown";
 import { useUserContext } from "@context/UserContext";
 import EventTabs from "@components/menu";
 import Card from "@components/cards";
