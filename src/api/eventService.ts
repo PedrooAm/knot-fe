@@ -3,8 +3,11 @@ import { apiClient } from "./apiClient";
 type CreateEventPayload = {
   title: string;
   description: string;
-  date: string;
   location: string;
+  startDate: string;
+  endDate: string;
+  capacity?: number | null;
+  pricePerPerson?: number;
   isPrivate?: boolean;
   canGuestsInvite?: boolean;
 };
@@ -23,13 +26,11 @@ export const createEvent = async (
     body: JSON.stringify({
       title: eventData.title,
       description: eventData.description,
-      startDate: eventData.date,
-      endDate: new Date(
-        new Date(eventData.date).getTime() + 60 * 60 * 1000
-      ).toISOString(),
       location: eventData.location,
-      capacity: 1,
-      pricePerPerson: 0,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      capacity: eventData.capacity ?? null,
+      pricePerPerson: eventData.pricePerPerson ?? 0,
       isPrivate: eventData.isPrivate ?? false,
       canGuestsInvite: eventData.canGuestsInvite ?? false,
     }),
