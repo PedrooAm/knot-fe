@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Image from "next/image";
 import Input from "@components/input/Input";
@@ -14,9 +14,25 @@ import {
 } from "@/src/api/eventService";
 import Navbar from "@components/navbar";
 
+type EventApiResponse = {
+  id?: string;
+  title?: string;
+  description?: string;
+  location?: string;
+  date?: string;
+  startDate?: string;
+  endDate?: string;
+  imageUrl?: string;
+  pricePerPerson?: number | null;
+  capacity?: number | null;
+  isPrivate?: boolean;
+  canGuestsInvite?: boolean;
+};
+
 export default function UpdateEvent() {
   const router = useRouter();
   const params = useParams();
+
   const eventId = params?.id as string;
 
   const [error, setError] = useState("");
@@ -30,6 +46,8 @@ export default function UpdateEvent() {
     date: "",
     time: "",
     location: "",
+    price: "",
+    capacity: "",
     isPrivate: false,
     canGuestsInvite: false,
   });
@@ -39,40 +57,51 @@ export default function UpdateEvent() {
 
     const fetchEventData = async () => {
       setIsLoading(true);
+      setError("");
+
       try {
-        const event = await getEventById(eventId);
+        const event = (await getEventById(eventId)) as EventApiResponse | null;
 
-        if (event) {
-          const rawDate = event.date || event.startDate;
-          let dateStr = "";
-          let timeStr = "";
+        if (!event) return;
 
-          if (rawDate) {
-            const d = new Date(rawDate);
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, "0");
-            const day = String(d.getDate()).padStart(2, "0");
+        const rawDate = event.startDate || event.date;
+        let dateStr = "";
+        let timeStr = "";
+
+        if (rawDate) {
+          const parsedDate = new Date(rawDate);
+
+          if (!Number.isNaN(parsedDate.getTime())) {
+            const year = parsedDate.getFullYear();
+            const month = String(parsedDate.getMonth() + 1).padStart(2, "0");
+            const day = String(parsedDate.getDate()).padStart(2, "0");
+            const hours = String(parsedDate.getHours()).padStart(2, "0");
+            const minutes = String(parsedDate.getMinutes()).padStart(2, "0");
+
             dateStr = `${year}-${month}-${day}`;
-
-            const hours = String(d.getHours()).padStart(2, "0");
-            const minutes = String(d.getMinutes()).padStart(2, "0");
             timeStr = `${hours}:${minutes}`;
           }
-
-          if (event.imageUrl) {
-            setCurrentImageUrl(event.imageUrl);
-          }
-
-          setFormData({
-            title: event.title || "",
-            description: event.description || "",
-            date: dateStr,
-            time: timeStr,
-            location: event.location || "",
-            isPrivate: !!event.isPrivate,
-            canGuestsInvite: !!event.canGuestsInvite,
-          });
         }
+
+        setCurrentImageUrl(event.imageUrl || null);
+
+        setFormData({
+          title: event.title || "",
+          description: event.description || "",
+          date: dateStr,
+          time: timeStr,
+          location: event.location || "",
+          price:
+            event.pricePerPerson !== null && event.pricePerPerson !== undefined
+              ? String(event.pricePerPerson)
+              : "",
+          capacity:
+            event.capacity !== null && event.capacity !== undefined
+              ? String(event.capacity)
+              : "",
+          isPrivate: !!event.isPrivate,
+          canGuestsInvite: !!event.canGuestsInvite,
+        });
       } catch {
         setError("Error loading event data. Please try again.");
       } finally {
@@ -85,12 +114,14 @@ export default function UpdateEvent() {
 
   const imageSrc = useMemo(() => {
     if (!currentImageUrl) return null;
+
     if (
       currentImageUrl.startsWith("http://") ||
       currentImageUrl.startsWith("https://")
     ) {
       return currentImageUrl;
     }
+
     return `http://localhost:5241${currentImageUrl}`;
   }, [currentImageUrl]);
 
@@ -98,6 +129,7 @@ export default function UpdateEvent() {
     if (imageFile) {
       return URL.createObjectURL(imageFile);
     }
+
     return imageSrc;
   }, [imageFile, imageSrc]);
 
@@ -113,27 +145,51 @@ export default function UpdateEvent() {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { id, value } = e.target;
-    setFormData((prev) => ({ ...prev, [id]: value }));
+
+    setFormData((prev) => ({
+      ...prev,
+      [id]: value,
+    }));
   };
 
   const handleToggle = (field: "isPrivate" | "canGuestsInvite") => {
-    setFormData((prev) => ({ ...prev, [field]: !prev[field] }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: !prev[field],
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setIsLoading(true);
     setError("");
 
     try {
-      const eventTime = formData.time ? formData.time : "00:00";
-      const formattedDate = `${formData.date}T${eventTime}:00.000Z`;
+      if (!formData.date || !formData.time) {
+        throw new Error("Please select a valid date and time.");
+      }
+
+      const eventTime =
+        formData.time.length === 5 ? `${formData.time}:00` : formData.time;
+
+      const startDateTime = `${formData.date}T${eventTime}`;
+      const startDate = new Date(startDateTime);
+
+      if (Number.isNaN(startDate.getTime())) {
+        throw new Error("Invalid event date.");
+      }
+
+      const endDate = new Date(startDate.getTime() + 60 * 60 * 1000);
 
       await updateEvent(eventId, {
         title: formData.title,
         description: formData.description,
-        date: formattedDate,
         location: formData.location,
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        capacity: formData.capacity ? Number(formData.capacity) : null,
+        pricePerPerson: formData.price ? Number(formData.price) : 0,
         isPrivate: formData.isPrivate,
         canGuestsInvite: formData.canGuestsInvite,
       });
@@ -157,11 +213,12 @@ export default function UpdateEvent() {
       <main className="p-8">
         <form onSubmit={handleSubmit} className="text-secondary">
           <h1 className="text-center text-4xl font-semibold">Edit Event</h1>
+
           <p className="mt-2 text-center text-sm text-gray">
             Update your event details below
           </p>
 
-          <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-tertiary"></div>
+          <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-tertiary" />
 
           {error && (
             <div className="mx-auto mt-6 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 font-mono text-sm text-red-500">
@@ -173,6 +230,7 @@ export default function UpdateEvent() {
             <section>
               <div className="mb-8 flex items-center gap-2">
                 <Image src="/pen.svg" alt="Edit icon" width={24} height={24} />
+
                 <h2 className="text-[20px] font-semibold text-secondary">
                   Basic Information
                 </h2>
@@ -180,27 +238,28 @@ export default function UpdateEvent() {
 
               <div className="space-y-10">
                 <Input
+                  id="title"
                   label="Event Title*"
                   placeholder="Enter the event title"
-                  id="title"
                   value={formData.title}
                   onChange={handleChange}
                   required
                 />
 
                 <Input
+                  id="description"
                   label="Description*"
                   placeholder="Enter event description"
-                  id="description"
                   value={formData.description}
                   onChange={handleChange}
-                  className="h-32 pt-2 resize-none"
+                  className="h-32 resize-none pt-2"
                   required
                 />
 
                 <div>
                   <div className="mb-4 flex items-center gap-2">
                     <img src="/image.svg" alt="Image Icon" className="h-7 w-7" />
+
                     <h2 className="text-[20px] font-semibold text-secondary">
                       Cover Image
                     </h2>
@@ -225,6 +284,7 @@ export default function UpdateEvent() {
                               mask: "url('/image.svg') no-repeat center / contain",
                             }}
                           />
+
                           <p className="text-sm font-medium">
                             Click or drop a new image to replace
                           </p>
@@ -241,6 +301,7 @@ export default function UpdateEvent() {
                             mask: "url('/image.svg') no-repeat center / contain",
                           }}
                         />
+
                         <p className="text-sm font-medium text-slate-400">
                           Drop a new image or browse to replace
                         </p>
@@ -252,8 +313,10 @@ export default function UpdateEvent() {
                       accept="image/*"
                       className="absolute inset-0 z-20 cursor-pointer opacity-0"
                       onChange={(e) => {
-                        if (e.target.files && e.target.files[0]) {
-                          setImageFile(e.target.files[0]);
+                        const file = e.target.files?.[0];
+
+                        if (file) {
+                          setImageFile(file);
                         }
                       }}
                     />
@@ -298,7 +361,7 @@ export default function UpdateEvent() {
                     </div>
                   </div>
 
-                  <div className="mb-5 h-2 w-2 flex-shrink-0 rounded-full bg-grey/30"></div>
+                  <div className="mb-5 h-2 w-2 flex-shrink-0 rounded-full bg-grey/30" />
 
                   <div className="relative h-[68px] flex-1">
                     <span className="mb-2 block text-sm font-medium text-secondary">
@@ -332,9 +395,9 @@ export default function UpdateEvent() {
 
                 <div className="relative">
                   <Input
+                    id="location"
                     label="Location*"
                     placeholder="Location"
-                    id="location"
                     value={formData.location}
                     onChange={handleChange}
                     required
@@ -354,7 +417,83 @@ export default function UpdateEvent() {
 
             <section>
               <div className="mb-8 flex items-center gap-2">
+                <span className="ml-1 text-[24px] font-medium text-[#4f8eff]">
+                  €
+                </span>
+
+                <h2 className="text-[20px] font-semibold text-secondary">
+                  Pricing & Attendance
+                </h2>
+              </div>
+
+              <div className="grid grid-cols-1 items-end gap-6 md:grid-cols-[1fr_auto_1fr]">
+                <div className="relative">
+                  <Input
+                    id="price"
+                    label="Price per person"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    value={formData.price}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(",", ".");
+
+                      if (value === "" || /^\d*\.?\d*$/.test(value)) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          price: value,
+                        }));
+                      }
+                    }}
+                    className="w-full pr-10 text-[15px]"
+                  />
+
+                  <div className="pointer-events-none absolute bottom-3 right-3 z-20 font-medium text-[#4f8eff]">
+                    €
+                  </div>
+                </div>
+
+                <div className="mb-5 hidden h-2 w-2 rounded-full bg-slate-300 md:block" />
+
+                <div className="relative">
+                  <Input
+                    id="capacity"
+                    label="Capacity"
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="Max guests"
+                    value={formData.capacity}
+                    onChange={(e) => {
+                      const value = e.target.value;
+
+                      if (value === "" || /^\d+$/.test(value)) {
+                        setFormData((prev) => ({
+                          ...prev,
+                          capacity: value,
+                        }));
+                      }
+                    }}
+                    className="w-full pr-10 text-[15px]"
+                  />
+
+                  <div className="pointer-events-none absolute bottom-3 right-3 z-20 text-secondary">
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                    >
+                      <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section>
+              <div className="mb-8 flex items-center gap-2">
                 <img src="/tool.svg" alt="Tool Icon" className="h-7 w-7" />
+
                 <h2 className="text-[20px] font-semibold">Privacy Settings</h2>
               </div>
 
@@ -362,6 +501,7 @@ export default function UpdateEvent() {
                 <div className="flex select-none items-center justify-between gap-4 pl-3">
                   <div>
                     <h3 className="text-[17px] font-medium">Private event</h3>
+
                     <p className="text-xs text-gray">
                       Only people with invitations can see this event
                     </p>
@@ -379,6 +519,7 @@ export default function UpdateEvent() {
                     <h3 className="text-[17px] font-medium">
                       Invitations allow
                     </h3>
+
                     <p className="text-xs text-gray">
                       Guest can invite other people
                     </p>

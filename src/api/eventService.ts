@@ -1,76 +1,78 @@
 import { apiClient } from "./apiClient";
 
-type CreateEventPayload = {
+export type EventPayload = {
   title: string;
   description: string;
-  date: string;
   location: string;
+  startDate: string;
+  endDate: string;
+  capacity?: number | null;
+  pricePerPerson?: number;
   isPrivate?: boolean;
   canGuestsInvite?: boolean;
 };
 
 type CreatedEventResponse = {
   id: string;
+  Id?: string;
+  _id?: string;
 };
 
-// Adicionado: Tipo para a resposta do evento vindo do servidor
 export type EventDetailsResponse = {
   id: string;
   title: string;
   description: string;
-  startDate: string; // O teu backend usa startDate em vez de date
   location: string;
+  startDate: string;
+  endDate: string;
+  imageUrl?: string;
+  capacity?: number | null;
+  pricePerPerson?: number | null;
   isPrivate: boolean;
   canGuestsInvite: boolean;
-  capacity?: number;
-  pricePerPerson?: number;
 };
 
 export const createEvent = async (
-  eventData: CreateEventPayload
+  eventData: EventPayload
 ): Promise<CreatedEventResponse> => {
   return apiClient("/Event", {
     method: "POST",
     body: JSON.stringify({
       title: eventData.title,
       description: eventData.description,
-      startDate: eventData.date,
-      endDate: new Date(
-        new Date(eventData.date).getTime() + 60 * 60 * 1000
-      ).toISOString(),
       location: eventData.location,
-      capacity: 1,
-      pricePerPerson: 0,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      capacity: eventData.capacity ?? null,
+      pricePerPerson: eventData.pricePerPerson ?? 0,
       isPrivate: eventData.isPrivate ?? false,
       canGuestsInvite: eventData.canGuestsInvite ?? false,
     }),
   });
 };
 
-// Adicionado: Função para ir buscar um evento pelo ID
-export const getEventById = async (id: string): Promise<EventDetailsResponse> => {
+export const getEventById = async (
+  id: string
+): Promise<EventDetailsResponse> => {
   return apiClient(`/Event/${id}`, {
     method: "GET",
   });
 };
 
-// Adicionado: Função para atualizar o evento (seguindo a mesma lógica do POST)
 export const updateEvent = async (
   id: string,
-  eventData: CreateEventPayload
+  eventData: EventPayload
 ): Promise<void> => {
   return apiClient(`/Event/${id}`, {
-    method: "PUT", // Se o teu backend usar PATCH, altera aqui para "PATCH"
+    method: "PUT",
     body: JSON.stringify({
       title: eventData.title,
       description: eventData.description,
-      startDate: eventData.date,
-      endDate: new Date(
-        new Date(eventData.date).getTime() + 60 * 60 * 1000
-      ).toISOString(),
       location: eventData.location,
-      capacity: 1,
-      pricePerPerson: 0,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      capacity: eventData.capacity ?? null,
+      pricePerPerson: eventData.pricePerPerson ?? 0,
       isPrivate: eventData.isPrivate ?? false,
       canGuestsInvite: eventData.canGuestsInvite ?? false,
     }),
