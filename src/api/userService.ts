@@ -29,6 +29,7 @@ export const getUsers = async (): Promise<User[]> => {
   const token = localStorage.getItem("token");
   if (!token) return [];
 
+
   return apiClient("/user");
 };
 
@@ -89,9 +90,38 @@ export const getParticipantsForEvent = async (eventId: string): Promise<eventPar
   return apiClient(`/event/${cleanId}/participants`);
 };
 
-export const updateInvitationStatus = async (eventId: string, userId: string, hasAccepted: boolean): Promise<void> => {
-  return apiClient(`/event/${eventId}/participants/${userId}`, {
-    method: "PATCH",
-    body: JSON.stringify(hasAccepted),
-  });
+export const updateInvitationStatus = async (
+  eventId: string,
+  userIds: string | string[],
+  hasAccepted: boolean
+): Promise<void> => {
+  const idCandidates = (Array.isArray(userIds) ? userIds : [userIds])
+    .map((id) => String(id || "").trim())
+    .filter(Boolean);
+
+  let lastError: unknown;
+
+  for (const userId of idCandidates) {
+    const endpoint = `/event/${eventId}/participants/${userId}`;
+
+    try {
+      return await apiClient(endpoint, {
+        method: "PATCH",
+        body: JSON.stringify({ hasAccepted, HasAccepted: hasAccepted }),
+      });
+    } catch (objectPayloadError) {
+      lastError = objectPayloadError;
+
+      try {
+        return await apiClient(endpoint, {
+          method: "PATCH",
+          body: JSON.stringify(hasAccepted),
+        });
+      } catch (booleanPayloadError) {
+        lastError = booleanPayloadError;
+      }
+    }
+  }
+
+  throw lastError ?? new Error("No participant id was available for invitation update.");
 };

@@ -6,8 +6,9 @@ export type CardProps = {
     date: string;
     confirmedCount: number;
       id?: string;
+      participantEventId?: string;
       isPending?: boolean;
-      onAccept?: (id: string) => void;
-      onDecline?: (id: string) => void;
+      onAccept?: (id: string) => void | Promise<void>;
+      onDecline?: (id: string) => void | Promise<void>;
     
 }
