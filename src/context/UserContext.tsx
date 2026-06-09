@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react";
-import { getCurrentUser, getEventsForUser, getParticipantsForEvent } from "@api/userService";
+import { getCurrentUser, getEventsForUser, getParticipantsForEvent, getEvents } from "@api/userService";
 import User from "@type/user";
 import type { events as EventType } from "@type/event";
 import type { eventParticipant } from "@type/eventParticipant";
@@ -18,8 +18,7 @@ const parseJwtId = (token: string): string | null => {
       decoded.id || 
       decoded.nameid || 
       decoded.userId ||
-      decoded.uid ||
-      decoded["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] || 
+            decoded["http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier"] || 
       null
     );
   } catch {
@@ -62,55 +61,65 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const fetchedCurrentUser = await getCurrentUser();
       setCurrentUser(fetchedCurrentUser);
 
+      let profileId = String(fetchedCurrentUser?.id || (fetchedCurrentUser as any)?.Id || "").trim();
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const userId = token ? parseJwtId(token) : null;
+      const fallbackTokenId = token ? parseJwtId(token) : null;
+      
+      const activeUserId = profileId || fallbackTokenId || "";
+      setCurrentUserId(activeUserId);
 
       const fetchParticipantsForEventsList = async (events: EventType[]) => {
         if (!events || events.length === 0) return [];
         
         const participantPromises = events.map(event => {
-         
-          const targetEventId = (event as any).id || (event as any).Id || (event as any).eventId || (event as any).EventId;
-          
+          const targetEventId = (event as any).id;
           if (!targetEventId) return Promise.resolve([]);
 
-          return getParticipantsForEvent(String(targetEventId)).catch(err => {
-            console.error(`Failed to fetch participants for event ${targetEventId}:`, err);
-            return []; 
-          });
+          return getParticipantsForEvent(String(targetEventId)).catch(() => []);
         });
 
         const nestedParticipants = await Promise.all(participantPromises);
         return nestedParticipants.flat();
       };
 
-      if (userId) {
-        setCurrentUserId(userId);
+      if (activeUserId && activeUserId !== "string") {
+        
+        const fetchedParticipatingEvents = await getEventsForUser(activeUserId).catch(() => []);
 
-        const fetchedEvents = await getEventsForUser(userId);
-        setEventsList(fetchedEvents || []);
+        const allEvents = await getEvents().catch(() => []);
 
-        const allParticipants = await fetchParticipantsForEventsList(fetchedEvents || []);
+        const createdByUser = Array.isArray(allEvents)
+          ? allEvents.filter((e: any) => {
+              const creatorId = String(
+                e?.creatorId ?? e?.CreatorId ?? e?.creatorUserId ?? e?.CreatorUserId ?? e?.createdBy ?? e?.createdById ?? e?.CreatedById ?? ""
+              ).trim().toLowerCase();
+              return creatorId !== "" && creatorId === activeUserId.toLowerCase();
+            })
+          : [];
+
+        const mergedEvents: any[] = Array.isArray(fetchedParticipatingEvents) ? [...fetchedParticipatingEvents] : [];
+        const existingIds = new Set(mergedEvents.map((ev: any) => String(ev?.id ?? ev?.Id ?? "")));
+
+        for (const ev of createdByUser) {
+          const evId = String(ev?.id ?? ev?.Id ?? "").trim();
+          if (evId && !existingIds.has(evId)) {
+            mergedEvents.push(ev);
+            existingIds.add(evId);
+          }
+        }
+
+        setEventsList(mergedEvents || []);
+
+        const allParticipants = await fetchParticipantsForEventsList(mergedEvents || []);
         setParticipantsList(allParticipants);
       } else {
-        if (fetchedCurrentUser?.id || (fetchedCurrentUser as any)?.Id) {
-          const profileId = String(fetchedCurrentUser?.id || (fetchedCurrentUser as any).Id);
-          setCurrentUserId(profileId);
-          
-          const fetchedEvents = await getEventsForUser(profileId);
-          setEventsList(fetchedEvents || []);
-
-          const allParticipants = await fetchParticipantsForEventsList(fetchedEvents || []);
-          setParticipantsList(allParticipants);
-        } else {
-          setCurrentUserId("");
-          setEventsList([]);
-          setParticipantsList([]);
-        }
+        setCurrentUserId("");
+        setEventsList([]);
+        setParticipantsList([]);
       }
 
     } catch (error) {
-      console.error("Failed to fetch app data:", error);
+      console.error("Failed to fetch app data from database:", error);
     } finally {
       setLoading(false);
     }
