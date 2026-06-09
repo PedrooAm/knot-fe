@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import Location from "@icons/Location";
 import Money from "@icons/Money";
 import { CardProps } from "@type/components/card";
@@ -31,6 +31,19 @@ const Card: React.FC<CardProps> = ({
   const [isHidden, setIsHidden] = useState<boolean>(false);
   const [isUpdatingInvitation, setIsUpdatingInvitation] = useState<boolean>(false);
 
+  const resolvedImageSrc = useMemo(() => {
+    const fallbackImage = "/file.svg"; 
+    if (!image) return fallbackImage;
+    
+    const cleanImageStr = String(image).trim();
+    
+    if (cleanImageStr === "string" || cleanImageStr.endsWith("/string") || cleanImageStr === "") {
+      return fallbackImage;
+    }
+    
+    return cleanImageStr;
+  }, [image]);
+
   useEffect(() => {
     setLocalIsPending(!!isPending);
   }, [isPending]);
@@ -41,7 +54,15 @@ const Card: React.FC<CardProps> = ({
 
   useEffect(() => {
     const eventIdForParticipants = String(participantEventId || "").trim();
-    if (!eventIdForParticipants || eventIdForParticipants === "undefined") return;
+    
+    if (
+      !eventIdForParticipants || 
+      eventIdForParticipants === "undefined" || 
+      eventIdForParticipants === "string" || 
+      eventIdForParticipants.startsWith("local-")
+    ) {
+      return;
+    }
 
     const fetchConfirmedCount = async () => {
       try {
@@ -108,13 +129,13 @@ const Card: React.FC<CardProps> = ({
       
       <div className="h-[210px] w-full overflow-hidden bg-slate-100 relative shrink-0 rounded-t-2xl">
         <img 
-          src={image || "file.svg"} 
+          src={resolvedImageSrc} 
           alt={title} 
           className="w-full h-full object-cover rounded-t-2xl select-none"
           onError={(e) => { 
             const target = e.target as HTMLImageElement;
-            if (target.src !== "file.svg") {
-              target.src = "file.svg"; 
+            if (target.src !== "/file.svg") {
+              target.src = "/file.svg"; 
             }
           }}
         />

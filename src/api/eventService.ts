@@ -3,14 +3,19 @@ import { apiClient } from "./apiClient";
 type CreateEventPayload = {
   title: string;
   description: string;
-  date: string;
   location: string;
+  startDate: string;
+  endDate: string;
+  capacity?: number | null;
+  pricePerPerson?: number;
   isPrivate?: boolean;
   canGuestsInvite?: boolean;
+  CreatorUserId?: string;
 };
 
 type CreatedEventResponse = {
-  id: string;
+  id?: string; 
+  Id?: string;
 };
 
 export const createEvent = async (
@@ -19,15 +24,15 @@ export const createEvent = async (
   return apiClient("/Event", {
     method: "POST",
     body: JSON.stringify({
+      CreatorUserId: eventData.CreatorUserId ?? null, 
+      imageUrl: null,
       title: eventData.title,
       description: eventData.description,
-      startDate: eventData.date,
-      endDate: new Date(
-        new Date(eventData.date).getTime() + 60 * 60 * 1000
-      ).toISOString(),
       location: eventData.location,
-      capacity: 1,
-      pricePerPerson: 0,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      capacity: eventData.capacity ?? null,
+      pricePerPerson: eventData.pricePerPerson ?? 0,
       isPrivate: eventData.isPrivate ?? false,
       canGuestsInvite: eventData.canGuestsInvite ?? false,
     }),
@@ -54,7 +59,6 @@ export const uploadEventImage = async (eventId: string, imageFile: File) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-
     const errorMessage =
       errorData.error ||
       errorData.errors ||
