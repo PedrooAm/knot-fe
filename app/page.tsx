@@ -12,20 +12,7 @@ import EventTabs from "@components/menu";
 import Card from "@components/cards"; 
 import Navbar from "@components/navbar";
 
-const getEventId = (event: any) =>
-  String(
-    event.id ??
-      event.Id ??
-      event.ID ??
-      event._id ??
-      event.eventId ??
-      event.EventId ??
-      event.eventID ??
-      event.EventID ??
-      event.event_id ??
-      event.Event_Id ??
-      ""
-  );
+const getEventId = (event: any) => String(event.id ?? "");
 
 const getEventActionKey = (event: any) => {
   const eventId = getEventId(event);
@@ -38,22 +25,81 @@ const getEventActionKey = (event: any) => {
   ].join("|");
 };
 
-const getParticipantEventId = (participant: any) =>
-  String(participant.eventId ?? participant.EventId ?? participant.event?.id ?? participant.Event?.Id ?? "");
+const getParticipantEventId = (participant: any) => String(participant.eventId ?? "");
 
-const getParticipantUserId = (participant: any) =>
-  String(participant.userId ?? participant.UserId ?? participant.user?.id ?? participant.User?.Id ?? "");
+const getParticipantUserId = (participant: any) => String(participant.userId ?? "");
 
-const getParticipantId = (participant: any) =>
-  String(participant.id ?? participant.Id ?? participant.participantId ?? participant.ParticipantId ?? "");
+const getParticipantId = (participant: any) => String(participant.participantId ?? "");
 
-const isEventManager = (event: any, userId: string) => {
-  const creatorId = String(event.creatorId ?? event.CreatorId ?? "");
-  return !!((event.isManager ?? event.IsManager) || (creatorId && creatorId === userId));
+const isParticipantManager = (participant: any) => {
+  if (!participant) return false;
+  return (
+    participant.IsManager === true ||
+    participant.isManager === true ||
+    participant.IsManager === 1 ||
+    participant.isManager === 1 ||
+    String(participant.IsManager).toLowerCase() === "true" ||
+    String(participant.isManager).toLowerCase() === "true"
+  );
 };
 
-const hasAcceptedInvitation = (event: any, userId: string) =>
-  isEventManager(event, userId) || event.hasAccepted === true || event.HasAccepted === true;
+const isParticipantAccepted = (participant: any) => {
+  if (!participant) return false;
+  return (
+    participant.HasAccepted === true ||
+    participant.hasAccepted === true ||
+    participant.HasAccepted === 1 ||
+    participant.hasAccepted === 1 ||
+    String(participant.HasAccepted).toLowerCase() === "true" ||
+    String(participant.hasAccepted).toLowerCase() === "true"
+  );
+};
+
+const getParticipantForEvent = (
+  event: any,
+  participantsList: any[],
+  alternativeUserIds: string[]
+) => {
+  if (!participantsList || participantsList.length === 0) return null;
+  const eventId = getEventId(event);
+  if (!eventId) return null;
+
+  return participantsList.find((participant: any) => {
+    if (getParticipantEventId(participant) !== eventId) return false;
+    const participantUserId = getParticipantUserId(participant);
+    return !participantUserId || alternativeUserIds.includes(participantUserId);
+  }) ?? null;
+};
+
+const isEventManager = (
+  event: any,
+  userId: string,
+  alternativeUserIds: string[] = [],
+  participant: any = null
+) => {
+  if (event.isManager === true || event.IsManager === true) return true;
+  if (isParticipantManager(participant)) return true;
+
+  const cleanUserIds = [userId, ...alternativeUserIds]
+    .map((id) => String(id || "").trim().toLowerCase())
+    .filter((id) => id && id !== "string" && id !== "undefined");
+
+  if (cleanUserIds.length === 0) return false;
+
+  const creatorId = String(event.creatorUserId ?? event.CreatorUserId ?? event.creatorId ?? event.CreatorId ?? "").trim().toLowerCase();
+  return creatorId !== "" && cleanUserIds.includes(creatorId);
+};
+
+const hasAcceptedInvitation = (
+  event: any,
+  userId: string,
+  alternativeUserIds: string[] = [],
+  participant: any = null
+) =>
+  isEventManager(event, userId, alternativeUserIds, participant) ||
+  event.hasAccepted === true ||
+  event.HasAccepted === true ||
+  isParticipantAccepted(participant);
 
 const getConfirmedCount = (event: any) =>
   Number(event.confirmedCount ?? event.ConfirmedCount ?? 0);
@@ -78,30 +124,26 @@ export default function Home() {
   const [searchDate, setSearchDate] = useState("");
   const [selectedLocation, setSelectedLocation] = useState("all");
 
-  const userId: string = String(currentUser?.id || (currentUser as any)?.Id || currentUserId || "");
+  const userId: string = String(currentUser?.id || (currentUser as any)?.Id || currentUserId || "").trim();
 
-  const userIdCandidates = useMemo(() => {
+  const alternativeUserIds = useMemo(() => {
     return Array.from(
       new Set(
-        [
-          currentUser?.id,
-          (currentUser as any)?.Id,
-          currentUserId,
-        ]
+        [currentUser?.id, (currentUser as any)?.Id, currentUserId]
           .map((id) => String(id || "").trim())
-          .filter(Boolean)
+          .filter(id => id && id !== "string" && id !== "undefined")
       )
     );
   }, [currentUser, currentUserId]);
 
   useEffect(() => {
-    if (!loading && !currentUserId) {
+    if (!loading && (!currentUserId || currentUserId === "string")) {
       window.location.href = "/login"; 
     }
   }, [currentUserId, loading]);
 
   useEffect(() => {
-    if (!eventsList || !currentUserId) return;
+    if (!eventsList || !currentUserId || currentUserId === "string") return;
 
     const actionsMap = getSavedInvitationActions();
 
@@ -126,10 +168,21 @@ export default function Home() {
           };
         }
         return event;
+      })
+      .map((event: any) => {
+        const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
+        const isManager = isEventManager(event, userId, alternativeUserIds, participant);
+        const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
+
+        return {
+          ...event,
+          isManager,
+          hasAccepted,
+        };
       });
 
     setLocalEvents(mergedEvents);
-  }, [eventsList, currentUserId]);
+  }, [eventsList, currentUserId, participantsList, userId, alternativeUserIds]);
 
   const uniqueLocations = useMemo(() => {
     if (!localEvents) return [];
@@ -159,6 +212,8 @@ export default function Home() {
     const targetKey = String(eventActionKey);
     const targetEvent = localEvents.find((event) => getEventActionKey(event) === targetKey);
     const syncEventId = targetEvent ? getEventId(targetEvent) : targetKey;
+
+    if (syncEventId === "string" || !syncEventId) return;
 
     setLocalEvents((prevEvents) => {
       if (!accept) {
@@ -192,7 +247,7 @@ export default function Home() {
     const matchingParticipants = participantsList.filter((participant: any) => {
       if (getParticipantEventId(participant) !== syncEventId) return false;
       const participantUserId = getParticipantUserId(participant);
-      return !participantUserId || userIdCandidates.includes(participantUserId);
+      return !participantUserId || alternativeUserIds.includes(participantUserId);
     });
 
     const participantIdCandidates = matchingParticipants
@@ -200,12 +255,12 @@ export default function Home() {
       .filter(Boolean);
 
     const updateIdCandidates = Array.from(
-      new Set([...userIdCandidates, ...participantIdCandidates].filter(Boolean))
+      new Set([...alternativeUserIds, ...participantIdCandidates].filter(id => id && id !== "string" && id !== "undefined"))
     );
 
     try {
-      if (syncEventId) {
-        await updateInvitationStatus(syncEventId, updateIdCandidates, accept);
+      if (syncEventId && updateIdCandidates.length > 0) {
+        await updateInvitationStatus(syncEventId, updateIdCandidates[0], accept);
       }
     } catch (error) {
       console.warn("Invitation update failed", error);
@@ -217,8 +272,9 @@ export default function Home() {
     const now = new Date();
 
     return localEvents.filter((event: any) => {
-      const isManager = isEventManager(event, userId);
-      const hasAccepted = hasAcceptedInvitation(event, userId);
+      const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
+      const isManager = isEventManager(event, userId, alternativeUserIds, participant);
+      const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
 
       const eventDate = new Date(event.endDate ?? (event.EndDate ?? (event.startDate ?? event.StartDate)));
 
@@ -236,6 +292,7 @@ export default function Home() {
         case "past":
           matchesTab = eventDate < now;
           break;
+        case "all":
         default:
           matchesTab = true;
       }
@@ -268,13 +325,13 @@ export default function Home() {
 
       return true;
     });
-  }, [activeTab, localEvents, userId, searchName, selectedStatus, searchDate, selectedLocation]);
+  }, [activeTab, localEvents, userId, alternativeUserIds, searchName, selectedStatus, searchDate, selectedLocation]);
 
-  if (loading || !currentUserId) return null; 
+  if (loading || !currentUserId || currentUserId === "string") return null; 
 
   return (
     <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
-      <Navbar  />
+      <Navbar />
 
       <div className="flex">
         <aside className="w-72 bg-white min-h-screen p-8 border-r border-slate-200">
@@ -344,7 +401,9 @@ export default function Home() {
               currentUserId={userId} 
               onTabChange={setActiveTab} 
             />
-            <Button variant={ButtonVariants.Primary} className="w-[150px] h-[36px] rounded-xl font-bold shadow-sm">
+            <Button variant={ButtonVariants.Primary} className="w-[150px] h-[36px] rounded-xl font-bold shadow-sm"
+              onClick={() => window.location.href = "/create"}
+            >
               + Create Event
             </Button>
           </div>
@@ -368,8 +427,9 @@ export default function Home() {
                  const currentEventId = getEventId(event);
                  const eventActionKey = getEventActionKey(event);
 
-                 const isManager = isEventManager(event, userId);
-                 const hasAccepted = hasAcceptedInvitation(event, userId);
+const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
+              const isManager = isEventManager(event, userId, alternativeUserIds, participant);
+              const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
 
                  const isCardPending = !hasAccepted && !isManager;
                  const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
