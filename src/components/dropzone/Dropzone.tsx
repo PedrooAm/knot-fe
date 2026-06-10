@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, InputHTMLAttributes, useRef, useState } from "react";
-import ImageIcon from "@icons/Image";
+import ImageIcon from "@icons/ImageDrop";
 
 interface DropzoneProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
