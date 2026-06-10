@@ -101,7 +101,7 @@ export const UserProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const existingIds = new Set(mergedEvents.map((ev: any) => String(ev?.id ?? ev?.Id ?? "")));
 
         for (const ev of createdByUser) {
-          const evId = String(ev?.id ?? ev?.Id ?? "").trim();
+          const evId = String(ev?.id ?? "").trim();
           if (evId && !existingIds.has(evId)) {
             mergedEvents.push(ev);
             existingIds.add(evId);

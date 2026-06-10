@@ -11,6 +11,14 @@ import { ButtonVariants } from "@type/components/button";
 import { createEvent, uploadEventImage } from "@/src/api/eventService";
 import Navbar from "@components/navbar";
 import { useUserContext } from "@context/UserContext";
+import CapacityIcon from "@icons/Capacity";
+import Location from "@icons/Location";
+import Calendar from "@icons/Calendar";
+import Clock from "@icons/Clock";
+import Money from "@icons/Money";
+import Tool from "@icons/Tool";
+import Pen from "@icons/Pen";
+import ImageDrop from "@icons/ImageDrop";
 
 export default function Event() {
   const router = useRouter();
@@ -147,8 +155,8 @@ export default function Event() {
 
           <div className="mt-16 space-y-16">
             <section className="rounded-2xl bg-white">
-              <div className="mb-8 flex items-center gap-2">
-                <Image src="/pen.svg" alt="Edit icon" width={24} height={24} />
+              <div className="mb-8 flex items-center gap-2 text-primary">
+                <Pen className="text-primary" />
                 <h2 className="text-[20px] font-semibold text-secondary">Basic Information</h2>
               </div>
 
@@ -173,7 +181,7 @@ export default function Event() {
                 />
                 <div>
                   <div className="mb-4 flex items-center gap-2">
-                    <Image src="/image.svg" alt="Image Icon" width={28} height={28} />
+                    <ImageDrop className="text-primary" />
                     <h2 className="text-[20px] font-semibold text-secondary">Cover Image</h2>
                   </div>
                   <Dropzone label="Drop image or browse" onFileSelect={setImageFile} />
@@ -182,8 +190,8 @@ export default function Event() {
             </section>
 
             <section className="rounded-2xl bg-white">
-              <div className="mb-8 flex items-center gap-2">
-                <Image src="/calendar.svg" alt="Calendar icon" width={24} height={24} />
+              <div className="mb-8 flex items-center gap-2 text-primary">
+                <Calendar className="text-primary" />
                 <h2 className="text-[20px] font-semibold text-secondary">Date and Location</h2>
               </div>
 
@@ -195,6 +203,7 @@ export default function Event() {
                       label="Date*"
                       value={formatDateDisplay(formData.date)}
                       readOnly
+                      rightIcon={<Calendar className="text-primary" />}
                       className="pointer-events-none w-full cursor-pointer pr-10 text-[15px] text-secondary"
                     />
                     <input
@@ -206,9 +215,6 @@ export default function Event() {
                       required
                       className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                     />
-                    <div className="pointer-events-none absolute bottom-3 right-3 z-20">
-                      <Image src="/calendar.svg" alt="Calendar icon" width={20} height={20} />
-                    </div>
                   </div>
 
                   <div className="mb-5 hidden h-2 w-2 rounded-full bg-slate-300 md:block" />
@@ -219,6 +225,7 @@ export default function Event() {
                       label="Time*"
                       value={formData.time || "--:--"}
                       readOnly
+                      rightIcon={<Clock className="text-primary" />}
                       className="pointer-events-none w-full cursor-pointer pr-10 text-[15px] text-secondary"
                     />
                     <input
@@ -230,9 +237,6 @@ export default function Event() {
                       required
                       className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
                     />
-                    <div className="pointer-events-none absolute bottom-3 right-3 z-20">
-                      <Image src="/clock.svg" alt="Clock icon" width={20} height={20} />
-                    </div>
                   </div>
                 </div>
 
@@ -244,18 +248,16 @@ export default function Event() {
                     value={formData.location}
                     onChange={handleChange}
                     required
+                    rightIcon={<Location className="text-primary" />}
                     className="w-full pr-10 text-[15px]"
                   />
-                  <div className="pointer-events-none absolute bottom-3 right-3 z-20">
-                    <Image src="/location.svg" alt="Location icon" width={20} height={20} />
-                  </div>
                 </div>
               </div>
             </section>
 
             <section className="rounded-2xl bg-white">
               <div className="mb-8 flex items-center gap-2">
-                <span className="ml-1 text-[24px] font-medium text-[#4f8eff]">€</span>
+                <span className="ml-1 text-[24px] font-medium text-primary">€</span>
                 <h2 className="text-[20px] font-semibold text-secondary">Pricing & Attendance</h2>
               </div>
 
@@ -274,9 +276,9 @@ export default function Event() {
                         setFormData((prev) => ({ ...prev, price: value }));
                       }
                     }}
-                    className="w-full pr-10 text-[15px]"
+                    rightIcon={<Money  className="text-primary" />}
+                    className="w-full pr-10 text-[15px] "
                   />
-                  <div className="pointer-events-none absolute bottom-3 right-3 z-20 font-medium text-[#4f8eff]">€</div>
                 </div>
 
                 <div className="mb-5 hidden h-2 w-2 rounded-full bg-slate-300 md:block" />
@@ -295,25 +297,23 @@ export default function Event() {
                         setFormData((prev) => ({ ...prev, capacity: value }));
                       }
                     }}
+                    rightIcon={
+                      <CapacityIcon  className="text-primary" />
+                    }
                     className="w-full pr-10 text-[15px]"
                   />
-                  <div className="pointer-events-none absolute bottom-3 right-3 z-20 text-secondary">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                    </svg>
-                  </div>
                 </div>
               </div>
             </section>
 
             <section className="rounded-2xl bg-white">
               <div className="mb-8 flex items-center gap-2">
-                <Image src="/tool.svg" alt="Tool icon" width={28} height={28} />
+                <Tool className="text-primary" />
                 <h2 className="text-[20px] font-semibold text-secondary">Privacy Settings</h2>
               </div>
 
               <div className="grid grid-cols-1 gap-x-16 gap-y-8 md:grid-cols-2">
-                <div className="flex select-none items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-4">
+                <div className="flex select-none items-center justify-between gap-4 rounded-xl bg-white px-4 py-4">
                   <div>
                     <h3 className="text-[17px] font-medium">Private event</h3>
                     <p className="mt-1 text-xs text-gray">Only people with invitations can see this event</p>
@@ -321,7 +321,7 @@ export default function Event() {
                   <Toggle label="" checked={formData.isPrivate} onChange={() => handleToggle("isPrivate")} />
                 </div>
 
-                <div className="flex select-none items-center justify-between gap-4 rounded-xl bg-slate-50 px-4 py-4">
+                <div className="flex select-none items-center justify-between gap-4 rounded-xl bg-white px-4 py-4">
                   <div>
                     <h3 className="text-[17px] font-medium">Invitations allow</h3>
                     <p className="mt-1 text-xs text-gray">Guests can invite other people</p>
