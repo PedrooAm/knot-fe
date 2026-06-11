@@ -197,6 +197,7 @@ const Card: React.FC<CardProps> = ({
           <Button 
             variant={ButtonVariants.Tertiary} 
             className="!text-primary !hover:text-blue-700 text-sm font-semibold underline decoration-1 underline-offset-4 border-none bg-transparent p-0"
+            onClick={() => window.location.href = participantEventId ? `/details?eventId=${encodeURIComponent(participantEventId)}` : "/details"}
           >
             See details
           </Button>
