@@ -10,6 +10,7 @@ export type EventPayload = {
   pricePerPerson?: number;
   isPrivate?: boolean;
   canGuestsInvite?: boolean;
+  CreatorUserId?: string;
 };
 
 type CreatedEventResponse = {
@@ -38,6 +39,8 @@ export const createEvent = async (
   return apiClient("/Event", {
     method: "POST",
     body: JSON.stringify({
+      CreatorUserId: eventData.CreatorUserId ?? null, 
+      imageUrl: null,
       title: eventData.title,
       description: eventData.description,
       location: eventData.location,
@@ -99,7 +102,6 @@ export const uploadEventImage = async (eventId: string, imageFile: File) => {
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-
     const errorMessage =
       errorData.error ||
       errorData.errors ||
