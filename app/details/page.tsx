@@ -104,7 +104,6 @@ export default function EventDetails() {
     ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
   });
 
-  // Função customizada para formatar a data exatamente como na imagem: DD/MM/AAAA HH:MMH
   const formatMockupDate = (dateStr?: string) => {
     if (!dateStr || dateStr.startsWith("0001-01-01")) return "Not specified";
     const d = new Date(dateStr);
@@ -456,7 +455,7 @@ export default function EventDetails() {
       </div>
 
       <main className="w-full max-w-4xl px-6 pb-24 flex flex-col items-center">
-        {/* Título com Cadeado Azul de Acordo com image_10533d.jpg */}
+    
         <div className="flex items-center justify-center gap-2 mt-2 mb-8">
           <h1 className="text-3xl font-semibold text-slate-800 tracking-tight">
             {eventData?.title}
@@ -500,11 +499,9 @@ export default function EventDetails() {
           </div>
         </div>
 
-        {/* ABA INFORMATION INTEGRALMENTE EDITADA PARA ESTAR EM CONFORMIDADE COM A IMAGEM REFERENCIADA */}
         {activeTab === "information" && (
           <div className="w-full max-w-2xl mt-10 text-left space-y-8 font-sans px-2">
-            
-            {/* Secção Bloco Descrição */}
+        
             <div className="space-y-2">
               <div className="flex items-center gap-1.5 text-blue-500 font-medium">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -517,10 +514,8 @@ export default function EventDetails() {
               </p>
             </div>
 
-            {/* Grelha Assimétrica de Informações e Metadados Técnicos do Evento */}
             <div className="grid grid-cols-2 gap-x-8 gap-y-6 pt-4">
               
-              {/* Localização */}
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-blue-500 font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -532,7 +527,6 @@ export default function EventDetails() {
                 <p className="text-slate-600 text-sm pl-0.5">{eventData?.location || "Faro"}</p>
               </div>
 
-              {/* Data e Hora */}
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-blue-500 font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -545,7 +539,6 @@ export default function EventDetails() {
                 </p>
               </div>
 
-              {/* Lotação / Capacidade */}
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-blue-500 font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -556,7 +549,6 @@ export default function EventDetails() {
                 <p className="text-slate-600 text-sm pl-0.5">{eventData?.capacity ?? "20"}</p>
               </div>
 
-              {/* Preço Por Pessoa */}
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-blue-500 font-medium">
                   <span className="text-lg font-bold leading-none select-none">€</span>
@@ -573,8 +565,7 @@ export default function EventDetails() {
 
         {activeTab === "participants" && (
           <div className="w-full max-w-2xl mt-8 space-y-10 text-left">
-            
-            {/* Confirmed Guests List Section */}
+ 
             <div>
               <div className="flex items-center gap-2 text-blue-500 font-medium mb-2">
                 <User />
@@ -621,7 +612,6 @@ export default function EventDetails() {
               </div>
             </div>
 
-            {/* Pending Guests Section */}
             {canManageOrInvite && (
               <div>
                 <div className="flex items-center justify-between mb-2 w-full">
@@ -655,7 +645,6 @@ export default function EventDetails() {
                               return (
                                 <div key={row.id} className="flex gap-4 items-start w-full relative overflow-visible">
                                   
-                                  {/* Input de Pesquisa Autocomplete */}
                                   <div className="flex-[3] relative overflow-visible">
                                     <div className="w-full relative">
                                       <input
@@ -673,7 +662,6 @@ export default function EventDetails() {
                                       <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">▼</span>
                                     </div>
 
-                                    {/* Lista de Resultados */}
                                     {row.isDropdownOpen && (
                                       <div className="absolute left-0 right-0 top-11 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-[180px] overflow-y-auto z-[150] divide-y divide-slate-50">
                                         {filteredOptions.length === 0 ? (
