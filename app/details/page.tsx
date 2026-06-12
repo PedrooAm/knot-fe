@@ -60,9 +60,9 @@ type InvitationRow = {
 };
 
 const tabs: { id: ActiveTab; label: string }[] = [
-  { id: "information", label: "Information" },
-  { id: "participants", label: "Participants" },
-  { id: "items", label: "Items" },
+  { id: "information", label: "INFORMATION" },
+  { id: "participants", label: "PARTICIPANTS" },
+  { id: "items", label: "ITEMS" },
 ];
 
 export default function EventDetails() {
@@ -144,13 +144,13 @@ export default function EventDetails() {
     const mappedGuests: Guest[] = [];
 
     participants.forEach((p: any) => {
-      const userId = String(p.userId ?? p.UserId ?? p.user?.id ?? p.User?.Id ?? "");
+      const userId = String(p.userId ?? p.UserId ?? p.user?.id ?? p.User?.Id ?? p.user?.userId ?? "");
       const participantId = String(p.id ?? p.Id ?? p.participantId ?? p.ParticipantId ?? userId);
 
       if (userId && seenUserIds.has(userId)) return;
       if (userId) seenUserIds.add(userId);
 
-      let resolvedName = p.name ?? p.Name ?? p.userName ?? p.UserName ?? p.user?.name ?? p.User?.Name;
+      let resolvedName = p.name ?? p.Name ?? p.userName ?? p.UserName ?? p.user?.name ?? p.User?.Name ?? p.user?.userName ?? p.User?.UserName;
 
       if (!resolvedName || resolvedName === "Unknown") {
         const foundGlobalUser = globalUsers.find(
@@ -164,7 +164,7 @@ export default function EventDetails() {
       mappedGuests.push({
         id: participantId,
         userId,
-        name: resolvedName ?? p.email ?? p.Email ?? "Unknown",
+        name: resolvedName ?? p.email ?? p.Email ?? p.user?.email ?? p.User?.Email ?? "Unknown",
         role: p.isManager ?? p.IsManager ? "Manager" : "Guest",
         status: (p.hasAccepted ?? p.HasAccepted) === true ? "confirmed" : "pending",
         invitedAt: p.invitedAt ?? p.InvitedAt ?? p.createdAt ?? p.CreatedAt ?? null,
@@ -185,16 +185,38 @@ export default function EventDetails() {
 
         if (response.ok) {
           const data = await response.json();
-          const rawUsers = Array.isArray(data) ? data : data.value ?? data.items ?? data.data ?? [];
+          
+          let rawUsers: BackendUser[] = [];
+          if (Array.isArray(data)) {
+            rawUsers = data;
+          } else if (data && typeof data === "object") {
+            const possibleArrays = [
+              data.value,
+              data.$values,
+              data.data,
+              data.items,
+              data.users,
+              data.result
+            ];
+            const foundArray = possibleArrays.find(arr => Array.isArray(arr));
+            if (foundArray) {
+              rawUsers = foundArray;
+            } else if (data.data && Array.isArray(data.data.items)) {
+              rawUsers = data.data.items;
+            } else if (data.data && Array.isArray(data.data.value)) {
+              rawUsers = data.data.value;
+            }
+          }
+            
           setBackendUsers(rawUsers);
 
-          const currentMockUser = rawUsers.find((u: any) => u.isCurrentLoggedIn || u.name === "João Maria");
+          const currentMockUser = rawUsers.find((u: any) => u.isCurrentLoggedIn === true);
           if (currentMockUser) {
             setCurrentUserId(String(currentMockUser.id ?? currentMockUser.Id ?? currentMockUser.userId ?? currentMockUser.UserId ?? ""));
           }
         }
       } catch (err) {
-        console.error("Database user fetch error:", err);
+        console.error(err);
       } finally {
         setIsLoadingUsers(false);
         setUsersLoaded(true);
@@ -205,13 +227,7 @@ export default function EventDetails() {
   }, []);
 
   useEffect(() => {
-    if (!eventId) {
-      setError("Active Event ID query parameter not found in the path routing.");
-      setIsLoading(false);
-      return;
-    }
-
-    if (!usersLoaded) return;
+    if (!eventId || !usersLoaded) return;
 
     const loadAllEventData = async () => {
       try {
@@ -228,6 +244,13 @@ export default function EventDetails() {
 
         const event = await eventResponse.json();
         const participants = await participantsResponse.json();
+        
+        let rawParticipants = [];
+        if (Array.isArray(participants)) {
+          rawParticipants = participants;
+        } else if (participants && typeof participants === "object") {
+          rawParticipants = participants.value ?? participants.$values ?? participants.data ?? participants.items ?? [];
+        }
 
         setEventData({
           id: event.id ?? event.Id,
@@ -245,7 +268,7 @@ export default function EventDetails() {
           userId: event.userId ?? event.UserId
         });
 
-        mapGuestsFromParticipants(Array.isArray(participants) ? participants : [], backendUsers);
+        mapGuestsFromParticipants(rawParticipants, backendUsers);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Error reading database fields.");
       } finally {
@@ -309,28 +332,17 @@ export default function EventDetails() {
     try {
       setError("");
       let response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants/${guest.id}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants/${guest.userId}`,
         { method: "DELETE", headers: authHeaders() }
       );
-
-      if (!response.ok && response.status === 400) {
-        response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`,
-          {
-            method: "DELETE",
-            headers: authHeaders(),
-            body: JSON.stringify(guest.id),
-          }
-        );
-      }
 
       if (!response.ok) {
         const errData = await response.json().catch(() => null);
         throw new Error(errData?.error ?? "Database action denied transaction.");
       }
 
-      setConfirmedGuests((prev) => prev.filter((g) => g.id !== guest.id));
-      setPendingGuests((prev) => prev.filter((g) => g.id !== guest.id));
+      setConfirmedGuests((prev) => prev.filter((g) => g.userId !== guest.userId));
+      setPendingGuests((prev) => prev.filter((g) => g.userId !== guest.userId));
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Error executing dynamic exclusion.");
     }
@@ -360,33 +372,46 @@ export default function EventDetails() {
       const payload = [];
 
       for (const row of validRows) {
-        let matchingUser = null;
+        let finalUserId = null;
+        let targetEmail = row.selectedEmail;
 
-        if (row.selectedEmail) {
-          matchingUser = backendUsers.find(u => (u.email ?? u.Email) === row.selectedEmail);
-        }
-
-        if (!matchingUser && row.searchText) {
-          const searchClean = row.searchText.trim().toLowerCase();
-          matchingUser = backendUsers.find(u => {
-            const uName = (u.name ?? u.Name ?? u.userName ?? u.UserName ?? "").toLowerCase();
-            const uEmail = (u.email ?? u.Email ?? "").toLowerCase();
-            return uEmail === searchClean || uName === searchClean || uName.includes(searchClean) || uEmail.includes(searchClean);
+        if (!targetEmail) {
+          const matched = backendUsers.find(u => {
+            const uEmail = String(u.email ?? u.Email ?? "").toLowerCase();
+            const uName = String(u.name ?? u.Name ?? u.userName ?? u.UserName ?? "").toLowerCase();
+            const currentSearch = row.searchText.trim().toLowerCase();
+            return uEmail === currentSearch || uName === currentSearch;
           });
+          if (matched) {
+            finalUserId = matched.id ?? matched.Id ?? matched.userId ?? matched.UserId;
+            targetEmail = matched.email ?? matched.Email ?? "";
+          }
         }
 
-        const realGuid = matchingUser?.id ?? matchingUser?.Id ?? matchingUser?.userId ?? matchingUser?.UserId;
+        if (!finalUserId && targetEmail) {
+          const userFetchResponse = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/User/email/${encodeURIComponent(targetEmail.trim())}`,
+            { headers: authHeaders() }
+          );
 
-        if (realGuid) {
-          payload.push({
-            userId: realGuid,
-            isManager: row.role === "Manager"
-          });
+          if (userFetchResponse.ok) {
+            const foundIdentity = await userFetchResponse.json();
+            finalUserId = foundIdentity?.id ?? foundIdentity?.Id ?? foundIdentity?.userId ?? foundIdentity?.UserId;
+          }
         }
+
+        if (!finalUserId) {
+          throw new Error(`Could not find a valid database profile Guid for "${row.searchText}". Please type or select a valid registered user.`);
+        }
+
+        payload.push({
+          userId: String(finalUserId),
+          isManager: row.role === "Manager"
+        });
       }
 
       if (payload.length === 0) {
-        throw new Error("Could not find a matching user. Please make sure to type or select a valid name from the system list.");
+        throw new Error("Could not map a structurally valid profile dataset packet.");
       }
 
       const response = await fetch(
@@ -400,7 +425,7 @@ export default function EventDetails() {
 
       if (!response.ok) {
         const errData = await response.json().catch(() => null);
-        throw new Error(errData?.error ?? "Database insertion rejected invitation payload.");
+        throw new Error(errData?.error ?? "The server database layer rejected the participant assignment payload.");
       }
 
       const participantsResponse = await fetch(
@@ -410,7 +435,15 @@ export default function EventDetails() {
 
       if (participantsResponse.ok) {
         const participants = await participantsResponse.json();
-        mapGuestsFromParticipants(Array.isArray(participants) ? participants : [], backendUsers);
+        
+        let rawParticipants = [];
+        if (Array.isArray(participants)) {
+          rawParticipants = participants;
+        } else if (participants && typeof participants === "object") {
+          rawParticipants = participants.value ?? participants.$values ?? participants.data ?? participants.items ?? [];
+        }
+
+        mapGuestsFromParticipants(rawParticipants, backendUsers);
       }
 
       handleCloseModal();
@@ -440,47 +473,46 @@ export default function EventDetails() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-white font-sans text-slate-800 flex flex-col items-center">
+    <div className="min-h-screen w-full bg-white font-sans text-[#1E2E52] flex flex-col items-center">
       <Navbar />
 
-      <div className="w-full max-w-4xl px-6 pt-6 flex justify-start">
-        <button
-          type="button"
-          onClick={() => router.back()}
-          className="flex items-center gap-1.5 text-sm text-slate-500 font-medium transition hover:text-slate-800"
-        >
-          <span className="text-base">←</span>
-          <span>Back</span>
-        </button>
-      </div>
-
-      <main className="w-full max-w-4xl px-6 pb-24 flex flex-col items-center">
-    
-        <div className="flex items-center justify-center gap-2 mt-2 mb-8">
-          <h1 className="text-3xl font-semibold text-slate-800 tracking-tight">
-            {eventData?.title}
-          </h1>
-          <svg className="w-6 h-6 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-          </svg>
+      <main className="w-full max-w-[840px] px-4 pt-6 pb-24 flex flex-col items-center">
+        
+        <div className="w-full flex justify-start mb-4">
+          <Button
+            type="button"
+            variant={ButtonVariants.Tertiary}
+            onClick={() => router.back()}
+            className="flex items-center gap-1 text-sm font-medium text-[#70809A] hover:text-[#1E2E52]"
+          >
+            <span>←</span>
+            <span>Back</span>
+          </Button>
         </div>
 
-        <div className="w-full max-w-3xl relative rounded-3xl overflow-hidden shadow-sm">
+        <div className="w-full text-center mb-8 relative">
+          <h1 className="text-[40px] font-medium tracking-tight text-secondary">
+            {eventData?.title}
+          </h1>
+          <div className="w-[200px] h-[3px] bg-[#4A85F6] mx-auto mt-2 rounded-full" />
+        </div>
+
+        <div className="w-full relative rounded-[32px] overflow-hidden shadow-sm mb-6">
           <img 
             src={imageSrc} 
-            alt={eventData?.title || "Database Content Banner"} 
+            alt={eventData?.title || "Event Banner"} 
             className="w-full h-[360px] object-cover" 
           />
         </div>
 
         {error && (
-          <div className="w-full max-w-2xl mt-6 rounded-lg border border-red-200 bg-red-50 p-3 text-left font-mono text-sm text-red-500">
+          <div className="w-full mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-left font-mono text-sm text-red-500">
             {error}
           </div>
         )}
 
-        <div className="w-full max-w-2xl mt-8">
-          <div className="flex w-full bg-slate-100/80 rounded-xl p-1">
+        <div className="w-full mb-10">
+          <div className="flex w-full bg-[#F1F4F9] rounded-xl p-1">
             {tabs.map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
@@ -488,8 +520,8 @@ export default function EventDetails() {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 py-2 text-center text-xs font-semibold uppercase tracking-wider transition-all duration-200 rounded-lg border-none outline-none cursor-pointer ${
-                    isSelected ? "bg-blue-500 text-white shadow-sm" : "text-slate-500 bg-transparent hover:bg-slate-200/50"
+                  className={`flex-1 py-3 text-center text-sm font-semibold tracking-wider transition-all duration-200 rounded-lg border-none outline-none cursor-pointer ${
+                    isSelected ? "bg-[#4A85F6] text-white shadow-sm" : "text-[#70809A] bg-transparent hover:bg-slate-200/50"
                   }`}
                 >
                   {tab.label}
@@ -500,98 +532,99 @@ export default function EventDetails() {
         </div>
 
         {activeTab === "information" && (
-          <div className="w-full max-w-2xl mt-10 text-left space-y-8 font-sans px-2">
-        
+          <div className="w-full text-left space-y-8 px-2">
             <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-blue-500 font-medium">
+              <div className="flex items-center gap-1.5 text-primary font-medium">
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                 </svg>
-                <h2 className="text-base font-semibold text-slate-700">Description</h2>
+                <h2 className="text-base font-semibold text-[#1E2E52]">Description</h2>
               </div>
-              <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-line pl-0.5">
-                {eventData?.description || "Come celebrate Jorge's birthday with lots of fun, games, and special surprises!\nAn afternoon full of laughter, delicious cake, and unforgettable moments for everyone."}
+              <p className="text-[#51627E] text-sm leading-relaxed whitespace-pre-line pl-0.5">
+                {eventData?.description}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-x-8 gap-y-6 pt-4">
-              
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-blue-500 font-medium">
+                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
-                  <h2 className="text-base font-semibold text-slate-700">Location</h2>
+                  <h2 className="text-base font-semibold text-[#1E2E52]">Location</h2>
                 </div>
-                <p className="text-slate-600 text-sm pl-0.5">{eventData?.location || "Faro"}</p>
+                <p className="text-[#51627E] text-sm pl-0.5">{eventData?.location}</p>
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-blue-500 font-medium">
+                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  <h2 className="text-base font-semibold text-slate-700">Date and Time</h2>
+                  <h2 className="text-base font-semibold text-[#1E2E52]">Date and Time</h2>
                 </div>
-                <p className="text-slate-600 text-sm pl-0.5">
-                  {eventData?.startDate ? formatMockupDate(eventData.startDate) : "16/02/2026 18:00H"}
+                <p className="text-[#51627E] text-sm pl-0.5">
+                  {formatMockupDate(eventData?.startDate)}
                 </p>
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-blue-500 font-medium">
+                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
                   <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
                   </svg>
-                  <h2 className="text-base font-semibold text-slate-700">Capacity</h2>
+                  <h2 className="text-base font-semibold text-[#1E2E52]">Capacity</h2>
                 </div>
-                <p className="text-slate-600 text-sm pl-0.5">{eventData?.capacity ?? "20"}</p>
+                <p className="text-[#51627E] text-sm pl-0.5">{eventData?.capacity}</p>
               </div>
 
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-blue-500 font-medium">
+                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
                   <span className="text-lg font-bold leading-none select-none">€</span>
-                  <h2 className="text-base font-semibold text-slate-700">Per person</h2>
+                  <h2 className="text-base font-semibold text-[#1E2E52]">Per person</h2>
                 </div>
-                <p className="text-slate-600 text-sm pl-0.5">
-                  {eventData?.perPerson && eventData.perPerson > 0 ? eventData.perPerson : "50"}
+                <p className="text-[#51627E] text-sm pl-0.5">
+                  {eventData?.perPerson}
                 </p>
               </div>
-
             </div>
           </div>
         )}
 
         {activeTab === "participants" && (
-          <div className="w-full max-w-2xl mt-8 space-y-10 text-left">
+          <div className="w-full space-y-12 text-left px-2">
  
             <div>
-              <div className="flex items-center gap-2 text-blue-500 font-medium mb-2">
-                <User />
-                <h2 className="text-base font-semibold tracking-wide">Confirmed Guests</h2>
+              <div className="flex items-center gap-2 text-[#4A85F6] mb-4">
+                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <h2 className="text-xl font-bold tracking-wide text-[#3B66F6]">Confirmed Guests</h2>
               </div>
 
-              <div className="divide-y divide-slate-100">
+              <div className="border-t border-[#E5E9F0]">
                 {confirmedGuests.length === 0 && (
-                  <p className="py-4 text-sm text-slate-400">No active records match confirmed state.</p>
+                  <p className="py-4 text-sm text-[#70809A]">No active records match confirmed state.</p>
                 )}
                 {confirmedGuests.map((guest) => (
-                  <div key={guest.id} className="flex items-center justify-between py-3">
+                  <div key={guest.id} className="flex items-center justify-between py-3.5 border-b border-[#E5E9F0]">
                     <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 text-slate-400 flex items-center justify-center">
-                        <People />
+                      <div className="w-8 h-8 rounded-full border border-[#A0AEC0] flex items-center justify-center bg-white text-[#70809A]">
+                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                        </svg>
                       </div>
-                      <span className="text-sm font-medium text-slate-700">{guest.name}</span>
+                      <span className="text-base font-medium text-[#1E2E52]">{guest.name}</span>
                     </div>
 
                     <div className="flex items-center gap-4">
                       {guest.role === "Manager" ? (
-                        <div className="text-xs text-slate-500 border border-slate-300 rounded-md px-4 py-1.5 min-w-[100px] text-center">
+                        <div className="text-sm text-[#70809A] border border-[#CBD5E1] rounded-[10px] px-6 py-2 min-w-[130px] text-center bg-white font-medium">
                           Manager
                         </div>
                       ) : (
-                        <div className="w-[120px]">
+                        <div className="w-[130px]">
                           <Dropdown
                             options={roleOptions}
                             selectedValue={guest.role}
@@ -599,13 +632,18 @@ export default function EventDetails() {
                           />
                         </div>
                       )}
-                      <button 
-                        type="button" 
-                        onClick={() => handleRemoveGuest(guest)} 
-                        className="p-1 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
-                      >
-                        <Trash />
-                      </button>
+                      
+                      {guest.role !== "Manager" && (
+                        <button 
+                          type="button" 
+                          onClick={() => handleRemoveGuest(guest)} 
+                          className="p-1 text-[#94A3B8] hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                          </svg>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -614,16 +652,18 @@ export default function EventDetails() {
 
             {canManageOrInvite && (
               <div>
-                <div className="flex items-center justify-between mb-2 w-full">
-                  <div className="flex items-center gap-2 text-blue-500 font-medium">
-                    <User />
-                    <h2 className="text-base font-semibold tracking-wide">Pending Guests</h2>
+                <div className="flex items-center justify-between mb-4 w-full">
+                  <div className="flex items-center gap-2 text-primary">
+                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <h2 className="text-xl font-bold tracking-wide text-primary">Pending Guests</h2>
                   </div>
 
                   <div>
                     {isModalOpen && (
                       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                        <div className="w-[560px] min-h-[300px] rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-2xl animate-in fade-in zoom-in-95 duration-150 relative overflow-visible flex flex-col justify-between">
+                        <div className="w-[560px] min-h-[300px] rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-2xl relative overflow-visible flex flex-col justify-between">
                           
                           <button 
                             onClick={handleAddInvitationRow}
@@ -652,7 +692,6 @@ export default function EventDetails() {
                                         placeholder="Type to search name or email..."
                                         value={row.searchText}
                                         onFocus={() => handleUpdateInvitationRow(row.id, "isDropdownOpen", true)}
-                                        onBlur={() => setTimeout(() => handleUpdateInvitationRow(row.id, "isDropdownOpen", false), 400)}
                                         onChange={(e) => {
                                           handleUpdateInvitationRow(row.id, "searchText", e.target.value);
                                           handleUpdateInvitationRow(row.id, "selectedEmail", ""); 
@@ -663,30 +702,33 @@ export default function EventDetails() {
                                     </div>
 
                                     {row.isDropdownOpen && (
-                                      <div className="absolute left-0 right-0 top-11 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-[180px] overflow-y-auto z-[150] divide-y divide-slate-50">
+                                      <div 
+                                        className="absolute left-0 right-0 top-11 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-[180px] overflow-y-auto z-[150] divide-y divide-slate-50"
+                                        onMouseLeave={() => handleUpdateInvitationRow(row.id, "isDropdownOpen", false)}
+                                      >
                                         {filteredOptions.length === 0 ? (
                                           <div className="p-3 text-xs text-slate-400 italic">No users found...</div>
                                         ) : (
                                           filteredOptions.map((opt) => (
-                                            <button
+                                            <div
                                               key={opt.email}
-                                              type="button"
-                                              onMouseDown={() => {
+                                              onMouseDown={(e) => {
+                                                e.preventDefault();
                                                 handleUpdateInvitationRow(row.id, "selectedEmail", opt.email);
-                                                handleUpdateInvitationRow(row.id, "searchText", opt.label);
+                                                handleUpdateInvitationRow(row.id, "searchText", opt.email);
+                                                handleUpdateInvitationRow(row.id, "isDropdownOpen", false);
                                               }}
-                                              className="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-blue-500 hover:text-white transition-colors flex flex-col font-medium"
+                                              className="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-blue-500 hover:text-white transition-colors flex flex-col font-medium cursor-pointer"
                                             >
                                               <span>{opt.label}</span>
                                               <span className="text-xs opacity-70 font-normal">{opt.email}</span>
-                                            </button>
+                                            </div>
                                           ))
                                         )}
                                       </div>
                                     )}
                                   </div>
 
-                                  {/* Role Dropdown Selector */}
                                   <div className="flex-[1.5] min-w-[120px]">
                                     <Dropdown
                                       options={roleOptions}
@@ -725,29 +767,33 @@ export default function EventDetails() {
                     <button 
                       type="button" 
                       onClick={() => setIsModalOpen((prev) => !prev)} 
-                      className="px-4 py-1.5 text-blue-500 border border-blue-400/60 hover:bg-blue-50 font-medium text-xs rounded-lg transition"
+                      className="px-5 py-2.5 text-[#4A85F6] border border-[#4A85F6] hover:bg-blue-50/50 font-semibold text-sm rounded-[12px] transition bg-white"
                     >
                       Invite guests
                     </button>
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100">
-                  {pendingGuests.length === 0 && <p className="py-4 text-sm text-slate-400">No database items matched a pending state flag.</p>}
+                <div className="border-t border-[#E5E9F0]">
+                  {pendingGuests.length === 0 && <p className="py-4 text-sm text-[#70809A]">No database items matched a pending state flag.</p>}
                   {pendingGuests.map((guest) => (
-                    <div key={guest.id} className="flex items-center justify-between py-3">
+                    <div key={guest.id} className="flex items-center justify-between py-3.5 border-b border-[#E5E9F0]">
                       <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 text-slate-400 flex items-center justify-center">
-                          <People />
+                        <div className="w-8 h-8 rounded-full border border-[#A0AEC0] flex items-center justify-center bg-white text-[#70809A]">
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                          </svg>
                         </div>
-                        <span className="text-sm font-medium text-slate-700">{guest.name}</span>
+                        <span className="text-base font-medium text-[#1E2E52]">{guest.name}</span>
                       </div>
                       <button 
                         type="button" 
                         onClick={() => handleRemoveGuest(guest)} 
-                        className="p-1 text-slate-400 hover:text-red-500 transition-colors cursor-pointer"
+                        className="p-1 text-[#94A3B8] hover:text-red-500 transition-colors cursor-pointer"
                       >
-                        <Trash />
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
                       </button>
                     </div>
                   ))}
