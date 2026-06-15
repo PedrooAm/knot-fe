@@ -12,9 +12,19 @@ import EventTabs from "@components/menu";
 import Card from "@components/cards"; 
 import Navbar from "@components/navbar";
 
-const getEventId = (event: any) => String(event.id ?? "");
+// --- Funções Auxiliares de Tratamento de Dados ---
+
+const getEventId = (event: any) => {
+  if (!event) return "";
+  const id = event.id ?? event.Id;
+  if (id === undefined || id === null || String(id).toLowerCase() === "undefined" || String(id).toLowerCase() === "string") {
+    return "";
+  }
+  return String(id).trim();
+};
 
 const getEventActionKey = (event: any) => {
+  if (!event) return "invalid";
   const eventId = getEventId(event);
   if (eventId) return eventId;
 
@@ -25,34 +35,34 @@ const getEventActionKey = (event: any) => {
   ].join("|");
 };
 
-const getParticipantEventId = (participant: any) => String(participant.eventId ?? "");
+const getParticipantEventId = (participant: any) => {
+  if (!participant) return "";
+  const eId = participant.eventId ?? participant.EventId;
+  return eId ? String(eId).trim() : "";
+};
 
-const getParticipantUserId = (participant: any) => String(participant.userId ?? "");
+const getParticipantUserId = (participant: any) => {
+  if (!participant) return "";
+  const uId = participant.userId ?? participant.UserId;
+  return uId ? String(uId).trim() : "";
+};
 
-const getParticipantId = (participant: any) => String(participant.participantId ?? "");
+const getParticipantId = (participant: any) => {
+  if (!participant) return "";
+  const pId = participant.participantId ?? participant.ParticipantId;
+  return pId ? String(pId).trim() : "";
+};
 
 const isParticipantManager = (participant: any) => {
   if (!participant) return false;
-  return (
-    participant.IsManager === true ||
-    participant.isManager === true ||
-    participant.IsManager === 1 ||
-    participant.isManager === 1 ||
-    String(participant.IsManager).toLowerCase() === "true" ||
-    String(participant.isManager).toLowerCase() === "true"
-  );
+  const val = participant.IsManager ?? participant.isManager;
+  return val === true || val === 1 || String(val).toLowerCase() === "true";
 };
 
 const isParticipantAccepted = (participant: any) => {
   if (!participant) return false;
-  return (
-    participant.HasAccepted === true ||
-    participant.hasAccepted === true ||
-    participant.HasAccepted === 1 ||
-    participant.hasAccepted === 1 ||
-    String(participant.HasAccepted).toLowerCase() === "true" ||
-    String(participant.hasAccepted).toLowerCase() === "true"
-  );
+  const val = participant.HasAccepted ?? participant.hasAccepted;
+  return val === true || val === 1 || String(val).toLowerCase() === "true";
 };
 
 const getParticipantForEvent = (
@@ -77,6 +87,7 @@ const isEventManager = (
   alternativeUserIds: string[] = [],
   participant: any = null
 ) => {
+  if (!event) return false;
   if (event.isManager === true || event.IsManager === true) return true;
   if (isParticipantManager(participant)) return true;
 
@@ -95,14 +106,17 @@ const hasAcceptedInvitation = (
   userId: string,
   alternativeUserIds: string[] = [],
   participant: any = null
-) =>
-  isEventManager(event, userId, alternativeUserIds, participant) ||
-  event.hasAccepted === true ||
-  event.HasAccepted === true ||
-  isParticipantAccepted(participant);
+) => {
+  if (!event) return false;
+  return (
+    isEventManager(event, userId, alternativeUserIds, participant) ||
+    event.hasAccepted === true ||
+    event.HasAccepted === true ||
+    isParticipantAccepted(participant)
+  );
+};
 
-const getConfirmedCount = (event: any) =>
-  Number(event.confirmedCount ?? event.ConfirmedCount ?? 0);
+const getConfirmedCount = (event: any) => Number(event?.confirmedCount ?? event?.ConfirmedCount ?? 0);
 
 const getSavedInvitationActions = () => {
   try {
@@ -112,6 +126,8 @@ const getSavedInvitationActions = () => {
     return {};
   }
 };
+
+// --- Componente de Tela Principal ---
 
 export default function Home() {
   const { currentUser, currentUserId, eventsList, participantsList, loading } = useUserContext();
@@ -143,7 +159,7 @@ export default function Home() {
   }, [currentUserId, loading]);
 
   useEffect(() => {
-    if (!eventsList || !currentUserId || currentUserId === "string") return;
+    if (!eventsList || !userId || userId === "string") return;
 
     const actionsMap = getSavedInvitationActions();
 
@@ -154,28 +170,33 @@ export default function Home() {
       })
       .map((event: any) => {
         const actionKey = getEventActionKey(event);
+        let baseEvent = { ...event };
 
         if (actionsMap[actionKey] === "accepted") {
-          const alreadyAccepted = event.hasAccepted === true || event.HasAccepted === true;
-          const confirmedCount = getConfirmedCount(event) + (alreadyAccepted ? 0 : 1);
+          const alreadyAccepted = baseEvent.hasAccepted === true || baseEvent.HasAccepted === true;
+          const confirmedCount = getConfirmedCount(baseEvent) + (alreadyAccepted ? 0 : 1);
 
-          return {
-            ...event,
+          baseEvent = {
+            ...baseEvent,
             hasAccepted: true,
             HasAccepted: true,
             confirmedCount,
             ConfirmedCount: confirmedCount,
           };
+        } else {
+          baseEvent = {
+            ...baseEvent,
+            hasAccepted: event.hasAccepted ?? event.HasAccepted ?? false,
+            HasAccepted: event.hasAccepted ?? event.HasAccepted ?? false,
+          };
         }
-        return event;
-      })
-      .map((event: any) => {
-        const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
-        const isManager = isEventManager(event, userId, alternativeUserIds, participant);
-        const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
+
+        const participant = getParticipantForEvent(baseEvent, participantsList, alternativeUserIds);
+        const isManager = isEventManager(baseEvent, userId, alternativeUserIds, participant);
+        const hasAccepted = hasAcceptedInvitation(baseEvent, userId, alternativeUserIds, participant);
 
         return {
-          ...event,
+          ...baseEvent,
           isManager,
           hasAccepted,
         };
@@ -213,7 +234,7 @@ export default function Home() {
     const targetEvent = localEvents.find((event) => getEventActionKey(event) === targetKey);
     const syncEventId = targetEvent ? getEventId(targetEvent) : targetKey;
 
-    if (syncEventId === "string" || !syncEventId) return;
+    if (!syncEventId || syncEventId === "string") return;
 
     setLocalEvents((prevEvents) => {
       if (!accept) {
@@ -276,7 +297,8 @@ export default function Home() {
       const isManager = isEventManager(event, userId, alternativeUserIds, participant);
       const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
 
-      const eventDate = new Date(event.endDate ?? (event.EndDate ?? (event.startDate ?? event.StartDate)));
+      const rawDate = event.endDate ?? event.EndDate ?? event.startDate ?? event.StartDate;
+      const eventDate = rawDate ? new Date(rawDate) : new Date();
 
       let matchesTab = true;
       switch (activeTab) {
@@ -325,19 +347,21 @@ export default function Home() {
 
       return true;
     });
-  }, [activeTab, localEvents, userId, alternativeUserIds, searchName, selectedStatus, searchDate, selectedLocation]);
+  }, [activeTab, localEvents, userId, alternativeUserIds, participantsList, searchName, selectedStatus, searchDate, selectedLocation]);
 
   if (loading || !currentUserId || currentUserId === "string") return null; 
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 flex flex-col">
       <Navbar />
 
-      <div className="flex">
-        <aside className="w-72 bg-white min-h-screen p-8 border-r border-slate-200">
+      {/* Content Wrapper: Muda de coluna em telemóvel para linha em ecrãs maiores */}
+      <div className="flex flex-col lg:flex-row flex-1 w-full">
+        
+        {/* Sidebar de Filtros Adaptável */}
+        <aside className="w-full lg:w-72 bg-white p-6 lg:p-8 border-b lg:border-b-0 lg:border-r border-slate-200 flex-shrink-0">
           <h2 className="text-3xl font-bold text-secondary mb-6">Filters</h2>
           <div className="space-y-4">
-
             <Input 
               type="text" 
               label="Name" 
@@ -350,7 +374,7 @@ export default function Home() {
                 Status
               </span>
               <Dropdown
-                placeholder="Select Status"
+                placeholder="Status"
                 selectedValue={selectedStatus}
                 options={statusOptions}
                 onChange={(value) => setSelectedStatus(value)}
@@ -369,39 +393,41 @@ export default function Home() {
                 Location
               </span>
               <Dropdown
-                placeholder="Select Location"
+                placeholder="Location"
                 selectedValue={selectedLocation}
                 options={locationOptions}
                 onChange={(value) => setSelectedLocation(value)}
               />
             </div>
 
-            <div className="flex justify-center flex-col items-center gap-2 pt-2">
+            <div className="flex pt-2">
               <Button 
                 variant={ButtonVariants.Primary} 
-                className="w-[150px] h-[32px] rounded-xl font-bold"
-                onClick={() => {
-                  setSearchName("");
-                  setSelectedStatus("all");
-                  setSearchDate("");
-                  setSelectedLocation("all");
-                }}
+                className="w-full h-[36px] rounded-lg font-bold bg-blue-500 text-white hover:bg-blue-600 transition-colors"
+                onClick={() => {}}
               >
-                Clear Filters
+                Apply Filters
               </Button>
             </div>
           </div>
         </aside>
 
-        <main className="flex-1 p-8">
-          <div className="flex justify-between items-start mb-8">
-            <EventTabs 
-              events={localEvents} 
-              participants={[]} 
-              currentUserId={userId} 
-              onTabChange={setActiveTab} 
-            />
-            <Button variant={ButtonVariants.Primary} className="w-[150px] h-[36px] rounded-xl font-bold shadow-sm"
+        {/* Painel Principal Flexível */}
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 bg-white flex flex-col min-w-0">
+          
+          {/* Menu Superior responsivo: Quebra em bloco se o ecrã for muito pequeno */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8 w-full">
+            <div className="overflow-x-auto w-full sm:w-auto max-w-full">
+              <EventTabs 
+                events={localEvents} 
+                participants={[]} 
+                currentUserId={userId} 
+                onTabChange={setActiveTab} 
+              />
+            </div>
+            <Button 
+              variant={ButtonVariants.Primary} 
+              className="w-full sm:w-[150px] h-[36px] rounded-lg font-bold shadow-sm bg-blue-500 text-white flex-shrink-0"
               onClick={() => window.location.href = "/create"}
             >
               + Create Event
@@ -413,23 +439,25 @@ export default function Home() {
               There are currently no matching {activeTab === "all" ? "" : activeTab} events...
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-6 justify-items-start max-w-[1440px] mx-auto">
+            /* Grelha Inteligente: Auto-ajusta o número de colunas consoante o espaço (1, 2 ou 3) */
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-8 justify-items-start w-full">
               {displayEvents.map((event: any, index: number) => {
-                 const dateObj = new Date(event.startDate || event.StartDate);
+                 const rawDate = event.startDate || event.StartDate;
+                 const dateObj = rawDate ? new Date(rawDate) : new Date();
                  const formattedDate = dateObj.toLocaleDateString("en-US", {
                    month: "long",
                    day: "numeric",
                    year: "numeric",
-                 }) + ` at ${dateObj.getHours()}`;
+                 }) + ` at ${dateObj.getHours()}:00`;
 
                  const rawImagePath = event.imageUrl || event.ImageUrl || event.image || event.Image;
                  const imageSrc = getAbsoluteAssetUrl(rawImagePath);
                  const currentEventId = getEventId(event);
                  const eventActionKey = getEventActionKey(event);
 
-const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
-              const isManager = isEventManager(event, userId, alternativeUserIds, participant);
-              const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
+                 const participant = getParticipantForEvent(event, participantsList, alternativeUserIds);
+                 const isManager = isEventManager(event, userId, alternativeUserIds, participant);
+                 const hasAccepted = hasAcceptedInvitation(event, userId, alternativeUserIds, participant);
 
                  const isCardPending = !hasAccepted && !isManager;
                  const liveConfirmedCount = event.confirmedCount ?? event.ConfirmedCount ?? 0;
@@ -444,7 +472,7 @@ const participant = getParticipantForEvent(event, participantsList, alternativeU
                     key={strictKey} 
                     title={event.title || event.Title || "Untitled Event"}
                     image={imageSrc} 
-                    location={event.location || event.Location || "TBD"}
+                    location={event.location || event.Location || "Ballroom..."}
                     price={event.pricePerPerson || event.PricePerPerson || event.price || 0}
                     date={formattedDate}
                     confirmedCount={liveConfirmedCount} 
