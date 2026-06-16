@@ -1,809 +1,995 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Navbar from "@components/navbar";
-import User from "@icons/User";
-import People from "@icons/People";
-import Trash from "@icons/Trash";
-import Dropdown from "@components/dropdown";
 import Button from "@components/buttons/Button";
 import { ButtonVariants } from "@type/components/button";
+import { useUserContext } from "@context/UserContext";
+import { getAbsoluteAssetUrl } from "@api/apiClient";
+import Calendar from "@icons/Calendar";
+import Capacity from "@icons/Capacity";
+import Fileb from "@icons/Fileb";
+import Location from "@icons/Location";
+import Money from "@icons/Money";
+import People from "@icons/People";
+import Trash from "@icons/Trash";
+import User from "@icons/User";
 
 type Guest = {
   id: string;
   userId: string;
   name: string;
+  email: string;
   role: "Manager" | "Guest";
   status: "confirmed" | "pending";
-  invitedAt?: string;
 };
 
 type ActiveTab = "information" | "participants" | "items";
 
-type EventDetailsType = {
+type BackendUser = {
   id: string;
-  title: string;
-  description?: string;
-  location?: string;
-  startDate?: string;
-  endDate?: string;
-  capacity?: number;
-  perPerson?: number;
-  imageUrl?: string;
-  allowGuestInvitations?: boolean;
-  creatorId?: string; 
-  ownerId?: string;   
-  userId?: string;    
+  email: string;
+  name: string;
 };
 
-type BackendUser = {
-  id?: string;
-  Id?: string;
-  userId?: string;
-  UserId?: string;
-  email?: string;
-  Email?: string;
-  name?: string;
-  Name?: string;
-  userName?: string;
-  UserName?: string;
-  isCurrentLoggedIn?: boolean;
+type EventDetailsData = {
+  id: string;
+  title: string;
+  description: string;
+  imageUrl: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  capacity: number | null;
+  pricePerPerson: number;
+  isPrivate: boolean;
+  creatorUserId: string;
+  creatorEmail: string;
 };
+
+type LookupStatus = "idle" | "found" | "already_invited";
 
 type InvitationRow = {
   id: string;
-  selectedEmail: string;
+  email: string;
+  resolvedUserId: string;
+  resolvedName: string;
   role: "Manager" | "Guest";
-  searchText: string;       
-  isDropdownOpen: boolean;  
+  status: LookupStatus;
 };
 
+type EventItem = {
+  id: string;
+  name: string;
+  amount: number;
+  isOptional: boolean;
+  assignedUserId: string;
+  isConfirmed?: boolean;
+};
+
+type ApiRecord = Record<string, unknown>;
+
 const tabs: { id: ActiveTab; label: string }[] = [
-  { id: "information", label: "INFORMATION" },
-  { id: "participants", label: "PARTICIPANTS" },
-  { id: "items", label: "ITEMS" },
+  { id: "information", label: "Information" },
+  { id: "participants", label: "Participants" },
+  { id: "items", label: "Items" },
 ];
+
+const createInvitationRow = (): InvitationRow => ({
+  id: typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : Math.random().toString(),
+  email: "",
+  resolvedUserId: "",
+  resolvedName: "",
+  role: "Guest",
+  status: "idle",
+});
+
+const isRecord = (value: unknown): value is ApiRecord => typeof value === "object" && value !== null;
+const getValue = (value: unknown, key: string): unknown => isRecord(value) ? value[key] : undefined;
+
+const getApiArray = (value: unknown): unknown[] => {
+  if (Array.isArray(value)) return value;
+  if (!isRecord(value)) return [];
+  if (Array.isArray(value.value)) return value.value;
+  if (Array.isArray(value.$values)) return value.$values;
+  if (Array.isArray(value.data)) return value.data;
+  if (isRecord(value.data)) return getApiArray(value.data);
+  if (Array.isArray(value.items)) return value.items;
+  if (Array.isArray(value.users)) return value.users;
+  if (Array.isArray(value.result)) return value.result;
+  return [];
+};
+
+const asString = (...values: unknown[]) => {
+  for (const value of values) {
+    if (value !== null && value !== undefined && String(value).trim() !== "") {
+      return String(value).trim();
+    }
+  }
+  return "";
+};
+
+const asBoolean = (...values: unknown[]) => {
+  for (const value of values) {
+    if (value === true || value === 1 || String(value).toLowerCase() === "true") return true;
+    if (value === false || value === 0 || String(value).toLowerCase() === "false") return false;
+  }
+  return false;
+};
+
+const parseJwtId = (token: string | null): string => {
+  if (!token) return "";
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return "";
+    const decoded: unknown = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+    return asString(
+      getValue(decoded, "sub"),
+      getValue(decoded, "id"),
+      getValue(decoded, "nameid"),
+      getValue(decoded, "userId"),
+      getValue(decoded, "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")
+    );
+  } catch {
+    return "";
+  }
+};
+
+const formatDateTime = (rawDate: string) => {
+  if (!rawDate) return "TBD";
+  const date = new Date(rawDate);
+  if (Number.isNaN(date.getTime())) return "TBD";
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short" }).format(date);
+};
 
 export default function EventDetails() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const eventId = searchParams?.get("eventId") ?? searchParams?.get("id") ?? "";
+  const { currentUser, currentUserId, eventsList } = useUserContext();
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>("participants");
-  const [eventData, setEventData] = useState<EventDetailsType | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("information");
+  const [eventData, setEventData] = useState<EventDetailsData | null>(null);
   const [confirmedGuests, setConfirmedGuests] = useState<Guest[]>([]);
   const [pendingGuests, setPendingGuests] = useState<Guest[]>([]);
   const [backendUsers, setBackendUsers] = useState<BackendUser[]>([]);
-  const [currentUserId, setCurrentUserId] = useState<string>(""); 
-  
   const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false);
-  const [usersLoaded, setUsersLoaded] = useState(false);
   const [error, setError] = useState("");
-
-  const [isModalOpen, setIsModalOpen] = useState(false);
   
-  const [invitationRows, setInvitationRows] = useState<InvitationRow[]>([
-    { id: Math.random().toString(), selectedEmail: "", role: "Guest", searchText: "", isDropdownOpen: false }
-  ]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [invitationRows, setInvitationRows] = useState<InvitationRow[]>([createInvitationRow()]);
 
-  const roleOptions = useMemo(
-    () => [
-      { label: "Guest", value: "Guest" },
-      { label: "Manager", value: "Manager" },
-    ],
-    []
-  );
+  const [items, setItems] = useState<EventItem[]>([]);
+  const [isItemModalOpen, setIsItemModalOpen] = useState(false);
+  const [newItemName, setNewItemName] = useState("");
+  const [newItemAmount, setNewItemAmount] = useState<number>(1);
 
-  const getToken = () =>
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-  const authHeaders = () => ({
-    "Content-Type": "application/json",
-    ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}),
-  });
-
-  const formatMockupDate = (dateStr?: string) => {
-    if (!dateStr || dateStr.startsWith("0001-01-01")) return "Not specified";
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return "Not specified";
-
-    const day = String(d.getDate()).padStart(2, '0');
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const year = d.getFullYear();
-    const hours = String(d.getHours()).padStart(2, '0');
-    const minutes = String(d.getMinutes()).padStart(2, '0');
-
-    return `${day}/${month}/${year} ${hours}:${minutes}H`;
-  };
-
-  const canManageOrInvite = useMemo(() => {
-    if (confirmedGuests.length === 0) return true;
-    if (!currentUserId) return true; 
-
-    const isOwner = 
-      currentUserId === eventData?.creatorId || 
-      currentUserId === eventData?.ownerId || 
-      currentUserId === eventData?.userId;
-
-    const isManagerInList = confirmedGuests.some(
-      (guest) => guest.userId === currentUserId && guest.role === "Manager"
-    );
-
-    const guestsAllowedToInvite = eventData?.allowGuestInvitations ?? false;
-
-    return isOwner || isManagerInList || guestsAllowedToInvite;
-  }, [confirmedGuests, currentUserId, eventData]);
-
-  const mapGuestsFromParticipants = (
-    participants: any[],
-    globalUsers: BackendUser[]
-  ) => {
-    const seenUserIds = new Set<string>();
-    const mappedGuests: Guest[] = [];
-
-    participants.forEach((p: any) => {
-      const userId = String(p.userId ?? p.UserId ?? p.user?.id ?? p.User?.Id ?? p.user?.userId ?? "");
-      const participantId = String(p.id ?? p.Id ?? p.participantId ?? p.ParticipantId ?? userId);
-
-      if (userId && seenUserIds.has(userId)) return;
-      if (userId) seenUserIds.add(userId);
-
-      let resolvedName = p.name ?? p.Name ?? p.userName ?? p.UserName ?? p.user?.name ?? p.User?.Name ?? p.user?.userName ?? p.User?.UserName;
-
-      if (!resolvedName || resolvedName === "Unknown") {
-        const foundGlobalUser = globalUsers.find(
-          (u) => String(u.id ?? u.Id ?? u.userId ?? u.UserId) === userId
-        );
-        if (foundGlobalUser) {
-          resolvedName = foundGlobalUser.name ?? foundGlobalUser.Name ?? foundGlobalUser.userName ?? foundGlobalUser.UserName;
-        }
-      }
-
-      mappedGuests.push({
-        id: participantId,
-        userId,
-        name: resolvedName ?? p.email ?? p.Email ?? p.user?.email ?? p.User?.Email ?? "Unknown",
-        role: p.isManager ?? p.IsManager ? "Manager" : "Guest",
-        status: (p.hasAccepted ?? p.HasAccepted) === true ? "confirmed" : "pending",
-        invitedAt: p.invitedAt ?? p.InvitedAt ?? p.createdAt ?? p.CreatedAt ?? null,
-      });
-    });
-
-    setConfirmedGuests(mappedGuests.filter((g) => g.status === "confirmed"));
-    setPendingGuests(mappedGuests.filter((g) => g.status === "pending"));
-  };
-
-  useEffect(() => {
-    const fetchGlobalUsers = async () => {
-      try {
-        setIsLoadingUsers(true);
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/User`, {
-          headers: authHeaders(),
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          
-          let rawUsers: BackendUser[] = [];
-          if (Array.isArray(data)) {
-            rawUsers = data;
-          } else if (data && typeof data === "object") {
-            const possibleArrays = [
-              data.value,
-              data.$values,
-              data.data,
-              data.items,
-              data.users,
-              data.result
-            ];
-            const foundArray = possibleArrays.find(arr => Array.isArray(arr));
-            if (foundArray) {
-              rawUsers = foundArray;
-            } else if (data.data && Array.isArray(data.data.items)) {
-              rawUsers = data.data.items;
-            } else if (data.data && Array.isArray(data.data.value)) {
-              rawUsers = data.data.value;
-            }
-          }
-            
-          setBackendUsers(rawUsers);
-
-          const currentMockUser = rawUsers.find((u: any) => u.isCurrentLoggedIn === true);
-          if (currentMockUser) {
-            setCurrentUserId(String(currentMockUser.id ?? currentMockUser.Id ?? currentMockUser.userId ?? currentMockUser.UserId ?? ""));
-          }
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setIsLoadingUsers(false);
-        setUsersLoaded(true);
-      }
-    };
-
-    fetchGlobalUsers();
+  const tokenUserId = useMemo(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    return parseJwtId(token).toLowerCase();
   }, []);
 
-  useEffect(() => {
-    if (!eventId || !usersLoaded) return;
+  const activeUserKeys = useMemo(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    const savedEmail = typeof window !== "undefined" ? localStorage.getItem("email") : null;
+    return [
+      currentUserId,
+      currentUser?.id,
+      getValue(currentUser, "Id"),
+      currentUser?.email,
+      getValue(currentUser, "Email"),
+      savedEmail,
+      parseJwtId(token),
+    ]
+      .map((value) => asString(value).toLowerCase())
+      .filter((value) => value && value !== "string");
+  }, [currentUser, currentUserId]);
 
-    const loadAllEventData = async () => {
+  const roleOptions = useMemo(() => [{ label: "Guest", value: "Guest" }, { label: "Manager", value: "Manager" }], []);
+
+  const authHeaders = useCallback(() => {
+    const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+    return {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  }, []);
+
+  const normalizeUsers = (rawUsers: unknown[]) => {
+    const seenIds = new Set<string>();
+    return rawUsers
+      .map((user) => ({
+        id: asString(getValue(user, "id"), getValue(user, "Id"), getValue(user, "userId"), getValue(user, "UserId")),
+        email: asString(getValue(user, "email"), getValue(user, "Email")),
+        name: asString(
+          getValue(user, "name"), getValue(user, "Name"),
+          getValue(user, "userName"), getValue(user, "UserName"),
+          getValue(user, "email"), getValue(user, "Email"),
+          "Unknown"
+        ),
+      }))
+      .filter((user) => {
+        if (!user.id || seenIds.has(user.id.toLowerCase())) return false;
+        seenIds.add(user.id.toLowerCase());
+        return true;
+      })
+      .sort((a, b) => a.name.localeCompare(b.name));
+  };
+
+  const mapParticipants = useCallback((participants: unknown[], users: BackendUser[]) => {
+    const seenUserIds = new Set<string>();
+    const mapped = participants
+      .map((participant) => {
+        const userId = asString(
+          getValue(participant, "userId"), getValue(participant, "UserId"),
+          getValue(getValue(participant, "user"), "id"), getValue(getValue(participant, "User"), "Id")
+        );
+        const fallbackUser = users.find((u) => u.id.toLowerCase() === userId.toLowerCase());
+        return {
+          id: asString(getValue(participant, "id"), getValue(participant, "Id"), getValue(participant, "participantId"), getValue(participant, "ParticipantId"), userId),
+          userId,
+          name: asString(
+            getValue(participant, "name"), getValue(participant, "Name"),
+            getValue(participant, "userName"), getValue(participant, "UserName"),
+            getValue(getValue(participant, "user"), "name"), getValue(getValue(participant, "User"), "Name"),
+            fallbackUser?.name, getValue(participant, "email"), getValue(participant, "Email"), "Unknown"
+          ),
+          email: asString(getValue(participant, "email"), getValue(participant, "Email"), getValue(getValue(participant, "user"), "email"), getValue(getValue(participant, "User"), "Email"), fallbackUser?.email),
+          role: asBoolean(getValue(participant, "isManager"), getValue(participant, "IsManager")) ? "Manager" : "Guest",
+          status: asBoolean(getValue(participant, "hasAccepted"), getValue(participant, "HasAccepted")) ? "confirmed" : "pending",
+        } satisfies Guest;
+      })
+      .filter((guest) => {
+        const dedupeKey = (guest.userId || guest.id).toLowerCase();
+        if (!dedupeKey || seenUserIds.has(dedupeKey)) return false;
+        seenUserIds.add(dedupeKey);
+        return true;
+      });
+    setConfirmedGuests(mapped.filter((g) => g.status === "confirmed"));
+    setPendingGuests(mapped.filter((g) => g.status === "pending"));
+  }, []);
+
+  const reloadItems = useCallback(async () => {
+    try {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items`, {
+        headers: authHeaders(),
+      });
+      if (response.ok) {
+        const rawItems = getApiArray(await response.json());
+        const mappedItems = rawItems.map((item) => {
+          const desc = asString(getValue(item, "description"), getValue(item, "Description"));
+          const isOptionalMapped = desc.toLowerCase().includes("optional");
+          const rawIsConfirmed = getValue(item, "isConfirmed") ?? getValue(item, "IsConfirmed") ?? getValue(item, "accepted") ?? getValue(item, "Accepted");
+
+          return {
+            id: asString(getValue(item, "id"), getValue(item, "Id")),
+            name: asString(getValue(item, "name"), getValue(item, "Name")),
+            amount: Number(getValue(item, "amount") ?? getValue(item, "Amount") ?? 1),
+            isOptional: isOptionalMapped,
+            assignedUserId: asString(getValue(item, "assignedUserId"), getValue(item, "AssignedUserId")),
+            isConfirmed: rawIsConfirmed !== null && rawIsConfirmed !== undefined ? asBoolean(rawIsConfirmed) : undefined,
+          };
+        });
+        setItems(mappedItems);
+      }
+    } catch {}
+  }, [authHeaders, eventId]);
+
+  const reloadParticipants = useCallback(async (users: BackendUser[]) => {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`, {
+      headers: authHeaders(),
+    });
+    if (!response.ok) throw new Error("Could not load participants.");
+    mapParticipants(getApiArray(await response.json()), users);
+  }, [authHeaders, eventId, mapParticipants]);
+
+  useEffect(() => {
+    if (!eventId) {
+      setError("Event ID not found.");
+      setIsLoading(false);
+      return;
+    }
+    const loadData = async () => {
       try {
         setIsLoading(true);
         setError("");
-
-        const [eventResponse, participantsResponse] = await Promise.all([
+        const [usersResponse, eventResponse, participantsResponse] = await Promise.all([
+          fetch(`${process.env.NEXT_PUBLIC_API_URL}/User`, { headers: authHeaders() }),
           fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}`, { headers: authHeaders() }),
           fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`, { headers: authHeaders() }),
         ]);
+        if (!eventResponse.ok) throw new Error("Could not load this event.");
+        if (!participantsResponse.ok) throw new Error("Could not load participants.");
 
-        if (!eventResponse.ok) throw new Error("Could not find database entry for this Event.");
-        if (!participantsResponse.ok) throw new Error("Failed to extract active participant relation tables.");
+        const rawUsers = usersResponse.ok ? await usersResponse.json() : [];
+        const users = normalizeUsers(getApiArray(rawUsers));
+        setBackendUsers(users);
 
         const event = await eventResponse.json();
-        const participants = await participantsResponse.json();
-        
-        let rawParticipants = [];
-        if (Array.isArray(participants)) {
-          rawParticipants = participants;
-        } else if (participants && typeof participants === "object") {
-          rawParticipants = participants.value ?? participants.$values ?? participants.data ?? participants.items ?? [];
-        }
-
         setEventData({
-          id: event.id ?? event.Id,
-          title: event.title ?? event.Title ?? "Untitled Event",
-          description: event.description ?? event.Description,
-          location: event.location ?? event.Location,
-          startDate: event.startDate ?? event.StartDate,
-          endDate: event.endDate ?? event.EndDate,
-          capacity: event.capacity ?? event.Capacity,
-          perPerson: event.pricePerPerson ?? event.PricePerPerson ?? event.perPerson ?? event.PerPerson,
-          imageUrl: event.imageUrl ?? event.ImageUrl,
-          allowGuestInvitations: event.allowGuestInvitations ?? event.AllowGuestInvitations ?? false,
-          creatorId: event.creatorId ?? event.CreatorId, 
-          ownerId: event.ownerId ?? event.OwnerId,
-          userId: event.userId ?? event.UserId
+          id: asString(getValue(event, "id"), getValue(event, "Id"), eventId),
+          title: asString(getValue(event, "title"), getValue(event, "Title"), "Event"),
+          description: asString(getValue(event, "description"), getValue(event, "Description"), "No description available."),
+          imageUrl: asString(getValue(event, "imageUrl"), getValue(event, "ImageUrl"), getValue(event, "image"), getValue(event, "Image")),
+          location: asString(getValue(event, "location"), getValue(event, "Location"), "TBD"),
+          startDate: asString(getValue(event, "startDate"), getValue(event, "StartDate")),
+          endDate: asString(getValue(event, "endDate"), getValue(event, "EndDate")),
+          capacity: Number(getValue(event, "capacity") ?? getValue(event, "Capacity")) || null,
+          pricePerPerson: Number(getValue(event, "pricePerPerson") ?? getValue(event, "PricePerPerson") ?? getValue(event, "price") ?? 0),
+          isPrivate: asBoolean(getValue(event, "isPrivate"), getValue(event, "IsPrivate")),
+          creatorUserId: asString(
+            getValue(event, "creatorUserId"), getValue(event, "CreatorUserId"),
+            getValue(event, "creatorId"), getValue(event, "CreatorId"),
+            getValue(event, "ownerId"), getValue(event, "OwnerId"),
+            getValue(event, "userId"), getValue(event, "UserId"),
+            getValue(event, "createdBy"), getValue(event, "createdById"), getValue(event, "CreatedById"),
+            getValue(getValue(event, "creator"), "id"), getValue(getValue(event, "Creator"), "Id"),
+            getValue(getValue(event, "creatorUser"), "id"), getValue(getValue(event, "CreatorUser"), "Id")
+          ),
+          creatorEmail: asString(
+            getValue(event, "creatorEmail"), getValue(event, "CreatorEmail"),
+            getValue(getValue(event, "creator"), "email"), getValue(getValue(event, "Creator"), "Email"),
+            getValue(getValue(event, "creatorUser"), "email"), getValue(getValue(event, "CreatorUser"), "Email")
+          ),
         });
 
-        mapGuestsFromParticipants(rawParticipants, backendUsers);
+        mapParticipants(getApiArray(await participantsResponse.json()), users);
+        await reloadItems();
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Error reading database fields.");
+        setError(err instanceof Error ? err.message : "Could not load event details.");
       } finally {
         setIsLoading(false);
       }
     };
+    loadData();
+  }, [authHeaders, eventId, mapParticipants, reloadItems]);
 
-    loadAllEventData();
-  }, [eventId, backendUsers, usersLoaded]);
-
-  const getFilteredUserOptions = (row: InvitationRow) => {
-    const alreadyInvited = new Set([
-      ...confirmedGuests.map((g) => g.userId),
-      ...pendingGuests.map((g) => g.userId),
-    ]);
-
-    invitationRows.forEach((r) => {
-      if (r.id !== row.id && r.selectedEmail) {
-        const matchingUser = backendUsers.find(u => (u.email ?? u.Email) === r.selectedEmail);
-        const uid = String(matchingUser?.id ?? matchingUser?.Id ?? matchingUser?.userId ?? "");
-        if (uid) alreadyInvited.add(uid);
-      }
+  const canManageEvent = useMemo(() => {
+    if (activeUserKeys.length === 0) return false;
+    const contextEvent = eventsList.find((event) => {
+      const contextEventId = asString(getValue(event, "id"), getValue(event, "Id"));
+      return contextEventId && contextEventId === eventId;
     });
+    const creatorKeys = [
+      eventData?.creatorUserId, eventData?.creatorEmail,
+      getValue(contextEvent, "creatorUserId"), getValue(contextEvent, "CreatorUserId"),
+      getValue(contextEvent, "creatorId"), getValue(contextEvent, "CreatorId"),
+      getValue(contextEvent, "ownerId"), getValue(contextEvent, "OwnerId"),
+      getValue(contextEvent, "userId"), getValue(contextEvent, "UserId"),
+      getValue(contextEvent, "createdBy"), getValue(contextEvent, "createdById"), getValue(contextEvent, "CreatedById"),
+      getValue(contextEvent, "creatorEmail"), getValue(contextEvent, "CreatorEmail"),
+      getValue(getValue(contextEvent, "creator"), "id"), getValue(getValue(contextEvent, "Creator"), "Id"),
+      getValue(getValue(contextEvent, "creator"), "email"), getValue(getValue(contextEvent, "Creator"), "Email"),
+    ]
+      .map((value) => asString(value).toLowerCase())
+      .filter((value) => value && value !== "string");
 
-    return backendUsers
-      .filter((user) => {
-        const emailValue = user.email ?? user.Email;
-        const userId = String(user.id ?? user.Id ?? user.userId ?? user.UserId ?? "");
-        if (!emailValue || alreadyInvited.has(userId)) return false;
+    const isCreator = creatorKeys.some((key) => activeUserKeys.includes(key));
+    const isManager = [...confirmedGuests, ...pendingGuests].some(
+      (guest) => guest.role === "Manager" && [guest.userId, guest.email].some((v) => activeUserKeys.includes(v.toLowerCase()))
+    );
+    return isCreator || isManager;
+  }, [activeUserKeys, confirmedGuests, eventData?.creatorEmail, eventData?.creatorUserId, eventId, eventsList, pendingGuests]);
 
-        const name = (user.name ?? user.Name ?? user.userName ?? user.UserName ?? "").toLowerCase();
-        const email = emailValue.toLowerCase();
-        const query = row.searchText.toLowerCase();
+  const imageSrc = useMemo(() => getAbsoluteAssetUrl(eventData?.imageUrl), [eventData?.imageUrl]);
 
-        return name.includes(query) || email.includes(query);
-      })
-      .map((user) => {
-        const email = (user.email ?? user.Email)!;
-        const name = user.name ?? user.Name ?? user.userName ?? user.UserName;
-        return {
-          label: name ? String(name) : String(email),
-          email: String(email)
-        };
+  const alreadyInvitedIds = useMemo(() => new Set([
+    ...confirmedGuests.map((g) => g.userId.toLowerCase()),
+    ...pendingGuests.map((g) => g.userId.toLowerCase()),
+  ]), [confirmedGuests, pendingGuests]);
+
+  const alreadyInvitedEmails = useMemo(() => new Set([
+    ...confirmedGuests.map((g) => g.email.toLowerCase()),
+    ...pendingGuests.map((g) => g.email.toLowerCase()),
+  ]), [confirmedGuests, pendingGuests]);
+
+  const availableUsers = useMemo(() =>
+    backendUsers.filter(
+      (u) =>
+        !alreadyInvitedIds.has(u.id.toLowerCase()) &&
+        !alreadyInvitedEmails.has(u.email.toLowerCase())
+    ),
+    [backendUsers, alreadyInvitedIds, alreadyInvitedEmails]
+  );
+
+  const selectedUserIdsInRows = useMemo(
+    () => new Set(invitationRows.map((r) => r.resolvedUserId).filter(Boolean)),
+    [invitationRows]
+  );
+
+  const handleAddItemClick = async () => {
+    if (!newItemName.trim()) return;
+    try {
+      setError("");
+      
+      const itemPayload = {
+        Name: newItemName,
+        Amount: newItemAmount,
+        Description: "Required", 
+        AssignedUserId: null
+      };
+
+      const body = [itemPayload];
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(body),
       });
-  };
 
-  const imageSrc = useMemo(() => {
-    if (!eventData?.imageUrl) return "/file.svg";
-    const raw = eventData.imageUrl;
-    if (raw.startsWith("http://") || raw.startsWith("https://")) return raw;
-    return `http://localhost:5241${raw}`;
-  }, [eventData?.imageUrl]);
-
-  const handleUpdateRole = (guestId: string, newRole: "Manager" | "Guest") => {
-    setConfirmedGuests((prev) =>
-      prev.map((guest) => guest.id === guestId ? { ...guest, role: newRole } : guest)
-    );
-  };
-
-  const handleRemoveGuest = async (guest: Guest) => {
-    try {
-      setError("");
-      let response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants/${guest.userId}`,
-        { method: "DELETE", headers: authHeaders() }
-      );
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => null);
-        throw new Error(errData?.error ?? "Database action denied transaction.");
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.title || "Could not add item.");
       }
 
-      setConfirmedGuests((prev) => prev.filter((g) => g.userId !== guest.userId));
-      setPendingGuests((prev) => prev.filter((g) => g.userId !== guest.userId));
+      await reloadItems();
+      setIsItemModalOpen(false);
+      setNewItemName("");
+      setNewItemAmount(1);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error executing dynamic exclusion.");
+      setError(err instanceof Error ? err.message : "Error creating item.");
     }
   };
 
-  const handleAddInvitationRow = () => {
-    setInvitationRows((prev) => [
-      ...prev,
-      { id: Math.random().toString(), selectedEmail: "", role: "Guest", searchText: "", isDropdownOpen: false }
-    ]);
+  const handleAssignItemUser = async (item: EventItem, userId: string) => {
+    try {
+      setError("");
+      const targetUserId = userId || null;
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items/${item.id}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+        body: JSON.stringify({
+          Name: item.name,
+          Amount: item.amount,
+          Description: item.isOptional ? "Optional" : "Required",
+          AssignedUserId: targetUserId
+        }),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => null);
+        throw new Error(errorData?.title || "Could not assign user to this item.");
+      }
+
+      await reloadItems();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error assigning user.");
+    }
   };
 
-  const handleUpdateInvitationRow = (id: string, field: keyof InvitationRow, value: any) => {
+  const handleConfirmItemStatus = async (itemId: string, isConfirmed: boolean) => {
+    try {
+      setItems((prevItems) =>
+        prevItems.map((item) =>
+          item.id === itemId ? { ...item, isConfirmed: isConfirmed } : item
+        )
+      );
+
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items/${itemId}/status?accepted=${isConfirmed}`, {
+        method: "PATCH",
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error("Could not update item status.");
+      
+      await reloadItems();
+    } catch {
+      await reloadItems();
+    }
+  };
+
+  const handleRemoveItem = async (itemId: string) => {
+    try {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/items?itemIds=${itemId}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (!res.ok) throw new Error("Could not delete item.");
+      await reloadItems();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Error removing item.");
+    }
+  };
+
+  const handleUserSelect = (rowId: string, userId: string) => {
+    if (!userId) {
+      setInvitationRows((prev) =>
+        prev.map((r) => r.id === rowId ? { ...r, email: "", resolvedUserId: "", resolvedName: "", status: "idle" } : r)
+      );
+      return;
+    }
+    const user = backendUsers.find((u) => u.id === userId);
+    if (!user) return;
     setInvitationRows((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, [field]: value } : row))
+      prev.map((r) => r.id === rowId ? { ...r, email: user.email, resolvedUserId: user.id, resolvedName: user.name, status: "found" } : r)
     );
-  };
-
-  const handleInviteAllGuests = async () => {
-    const validRows = invitationRows.filter((row) => row.searchText.trim() !== "");
-    if (validRows.length === 0) return;
-
-    try {
-      setError("");
-      setIsLoadingUsers(true);
-
-      const payload = [];
-
-      for (const row of validRows) {
-        let finalUserId = null;
-        let targetEmail = row.selectedEmail;
-
-        if (!targetEmail) {
-          const matched = backendUsers.find(u => {
-            const uEmail = String(u.email ?? u.Email ?? "").toLowerCase();
-            const uName = String(u.name ?? u.Name ?? u.userName ?? u.UserName ?? "").toLowerCase();
-            const currentSearch = row.searchText.trim().toLowerCase();
-            return uEmail === currentSearch || uName === currentSearch;
-          });
-          if (matched) {
-            finalUserId = matched.id ?? matched.Id ?? matched.userId ?? matched.UserId;
-            targetEmail = matched.email ?? matched.Email ?? "";
-          }
-        }
-
-        if (!finalUserId && targetEmail) {
-          const userFetchResponse = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}/User/email/${encodeURIComponent(targetEmail.trim())}`,
-            { headers: authHeaders() }
-          );
-
-          if (userFetchResponse.ok) {
-            const foundIdentity = await userFetchResponse.json();
-            finalUserId = foundIdentity?.id ?? foundIdentity?.Id ?? foundIdentity?.userId ?? foundIdentity?.UserId;
-          }
-        }
-
-        if (!finalUserId) {
-          throw new Error(`Could not find a valid database profile Guid for "${row.searchText}". Please type or select a valid registered user.`);
-        }
-
-        payload.push({
-          userId: String(finalUserId),
-          isManager: row.role === "Manager"
-        });
-      }
-
-      if (payload.length === 0) {
-        throw new Error("Could not map a structurally valid profile dataset packet.");
-      }
-
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`,
-        {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify(payload),
-        }
-      );
-
-      if (!response.ok) {
-        const errData = await response.json().catch(() => null);
-        throw new Error(errData?.error ?? "The server database layer rejected the participant assignment payload.");
-      }
-
-      const participantsResponse = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`,
-        { headers: authHeaders() }
-      );
-
-      if (participantsResponse.ok) {
-        const participants = await participantsResponse.json();
-        
-        let rawParticipants = [];
-        if (Array.isArray(participants)) {
-          rawParticipants = participants;
-        } else if (participants && typeof participants === "object") {
-          rawParticipants = participants.value ?? participants.$values ?? participants.data ?? participants.items ?? [];
-        }
-
-        mapGuestsFromParticipants(rawParticipants, backendUsers);
-      }
-
-      handleCloseModal();
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Error establishing participant linkage.");
-    } finally {
-      setIsLoadingUsers(false);
-    }
   };
 
   const handleCloseModal = () => {
     setIsModalOpen(false);
-    setInvitationRows([{ id: Math.random().toString(), selectedEmail: "", role: "Guest", searchText: "", isDropdownOpen: false }]);
+    setInvitationRows([createInvitationRow()]);
   };
 
-  const isInviteButtonDisabled = useMemo(() => {
-    return invitationRows.every(row => !row.searchText.trim()) || isLoadingUsers;
-  }, [invitationRows, isLoadingUsers]);
+  const postInvites = async (listPayload: { userId: string; isManager: boolean }[]) => {
+    const bodies = [listPayload, { participants: listPayload }, { Participants: listPayload }];
+    let lastResponse: Response | null = null;
+    for (const body of bodies) {
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants`, {
+        method: "POST",
+        headers: authHeaders(),
+        body: JSON.stringify(body),
+      });
+      if (res.ok) return;
+      lastResponse = res;
+      if (res.status !== 400) break;
+    }
+    const rawText = await lastResponse?.text().catch(() => "") ?? "";
+    let parsedMessage = "";
+    try {
+      if (rawText) {
+        const parsed = JSON.parse(rawText);
+        const errors = parsed?.errors;
+        if (errors && typeof errors === "object") {
+          const firstKey = Object.keys(errors)[0];
+          parsedMessage = Array.isArray(errors[firstKey]) ? errors[firstKey][0] : "";
+        }
+        parsedMessage = parsedMessage || parsed?.title || parsed?.error || parsed?.message || "";
+      }
+    } catch {}
+    throw new Error(parsedMessage || "Failed to invite. Please try again.");
+  };
 
-  if (isLoading && !usersLoaded) {
+  const handleRemoveGuest = async (guest: Guest) => {
+    if (!canManageEvent) return;
+    try {
+      setError("");
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/Event/${eventId}/participants/${guest.userId}`, { method: "DELETE", headers: authHeaders() });
+      if (!response.ok) {
+        const serverError = await response.json().catch(() => null);
+        throw new Error(serverError?.error ?? serverError?.message ?? "Could not remove this participant.");
+      }
+      setConfirmedGuests((prev) => prev.filter((item) => item.userId !== guest.userId));
+      setPendingGuests((prev) => prev.filter((item) => item.userId !== guest.userId));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not remove this participant.");
+    }
+  };
+
+  const handleInviteClick = async () => {
+    if (!canManageEvent) {
+      setError("Only the event creator or a manager can invite guests.");
+      return;
+    }
+    const listPayload = invitationRows
+      .filter((r) => r.status === "found" && r.resolvedUserId)
+      .map((r) => ({ userId: r.resolvedUserId, isManager: r.role === "Manager" }));
+
+    if (listPayload.length === 0) {
+      setError("Select at least one user to invite.");
+      return;
+    }
+    try {
+      setError("");
+      setIsLoading(true);
+      await postInvites(listPayload);
+      await reloadParticipants(backendUsers);
+      handleCloseModal();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Could not invite guests.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isLoading && !eventData) {
     return (
       <div className="min-h-screen bg-white font-sans">
         <Navbar />
-        <main className="p-8 text-center text-slate-500">Connecting with local database registries...</main>
+        <main className="p-8 text-center text-gray">Loading...</main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen w-full bg-white font-sans text-[#1E2E52] flex flex-col items-center">
+    <div className="min-h-screen w-full bg-white font-sans text-secondary">
       <Navbar />
 
-      <main className="w-full max-w-[840px] px-4 pt-6 pb-24 flex flex-col items-center">
-        
-        <div className="w-full flex justify-start mb-4">
-          <Button
-            type="button"
-            variant={ButtonVariants.Tertiary}
-            onClick={() => router.back()}
-            className="flex items-center gap-1 text-sm font-medium text-[#70809A] hover:text-[#1E2E52]"
-          >
-            <span>←</span>
-            <span>Back</span>
-          </Button>
-        </div>
+      <main className="mx-auto flex w-full max-w-[900px] flex-col px-5 pb-20 pt-5">
+        <Button
+          variant={ButtonVariants.Tertiary}
+          onClick={() => router.back()}
+          className="mb-2 w-fit text-sm font-medium text-secondary hover:text-primary cursor-pointer"
+        >
+          &lt;- Back
+        </Button>
 
-        <div className="w-full text-center mb-8 relative">
-          <h1 className="text-[40px] font-medium tracking-tight text-secondary">
-            {eventData?.title}
-          </h1>
-          <div className="w-[200px] h-[3px] bg-[#4A85F6] mx-auto mt-2 rounded-full" />
-        </div>
-
-        <div className="w-full relative rounded-[32px] overflow-hidden shadow-sm mb-6">
-          <img 
-            src={imageSrc} 
-            alt={eventData?.title || "Event Banner"} 
-            className="w-full h-[360px] object-cover" 
+        <section className="flex flex-col items-center text-center">
+          <div className="flex items-center gap-2">
+            <h1 className="text-[32px] font-medium leading-tight text-secondary">{eventData?.title ?? "Event"}</h1>
+            {eventData?.isPrivate && <span className="text-primary" title="Private event">lock</span>}
+          </div>
+          <div className="mt-2 h-[3px] w-[180px] rounded-full bg-primary" />
+          <img
+            src={imageSrc}
+            alt={eventData?.title ?? "Event image"}
+            className="mt-8 h-[220px] w-full max-w-[520px] rounded-[7px] object-cover"
+            onError={(e) => { e.currentTarget.src = "/file.svg"; }}
           />
-        </div>
+        </section>
 
         {error && (
-          <div className="w-full mt-2 rounded-lg border border-red-200 bg-red-50 p-3 text-left font-mono text-sm text-red-500">
+          <div className="mt-5 rounded-[7px] border border-close/20 bg-close/10 p-3 text-sm font-medium text-close">
             {error}
           </div>
         )}
 
-        <div className="w-full mb-10">
-          <div className="flex w-full bg-[#F1F4F9] rounded-xl p-1">
-            {tabs.map((tab) => {
-              const isSelected = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex-1 py-3 text-center text-sm font-semibold tracking-wider transition-all duration-200 rounded-lg border-none outline-none cursor-pointer ${
-                    isSelected ? "bg-[#4A85F6] text-white shadow-sm" : "text-[#70809A] bg-transparent hover:bg-slate-200/50"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
+        <div className="mx-auto mt-5 flex w-full max-w-[520px] rounded-[7px] bg-offwhite p-1">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`h-9 flex-1 rounded-[5px] text-xs font-bold uppercase transition cursor-pointer ${
+                activeTab === tab.id ? "bg-primary text-white" : "text-secondary hover:bg-white"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {activeTab === "information" && (
-          <div className="w-full text-left space-y-8 px-2">
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 text-primary font-medium">
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <h2 className="text-base font-semibold text-[#1E2E52]">Description</h2>
+          <section className="mx-auto mt-8 w-full max-w-[520px] text-left">
+            <div className="mb-7">
+              <div className="mb-2 flex items-center gap-2 text-primary">
+                <Fileb />
+                <h2 className="text-base font-bold">Description</h2>
               </div>
-              <p className="text-[#51627E] text-sm leading-relaxed whitespace-pre-line pl-0.5">
-                {eventData?.description}
-              </p>
+              <p className="text-sm leading-relaxed text-gray">{eventData?.description}</p>
             </div>
-
-            <div className="grid grid-cols-2 gap-x-8 gap-y-6 pt-4">
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  <h2 className="text-base font-semibold text-[#1E2E52]">Location</h2>
-                </div>
-                <p className="text-[#51627E] text-sm pl-0.5">{eventData?.location}</p>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <h2 className="text-base font-semibold text-[#1E2E52]">Date and Time</h2>
-                </div>
-                <p className="text-[#51627E] text-sm pl-0.5">
-                  {formatMockupDate(eventData?.startDate)}
-                </p>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
-                  </svg>
-                  <h2 className="text-base font-semibold text-[#1E2E52]">Capacity</h2>
-                </div>
-                <p className="text-[#51627E] text-sm pl-0.5">{eventData?.capacity}</p>
-              </div>
-
-              <div className="space-y-1">
-                <div className="flex items-center gap-1.5 text-[#4A85F6] font-medium">
-                  <span className="text-lg font-bold leading-none select-none">€</span>
-                  <h2 className="text-base font-semibold text-[#1E2E52]">Per person</h2>
-                </div>
-                <p className="text-[#51627E] text-sm pl-0.5">
-                  {eventData?.perPerson}
-                </p>
-              </div>
+            <div className="grid grid-cols-1 gap-x-14 gap-y-5 sm:grid-cols-2">
+              <InfoItem icon={<Location />} label="Location" value={eventData?.location ?? "TBD"} />
+              <InfoItem icon={<Calendar />} label="Date and Time" value={formatDateTime(eventData?.startDate ?? "")} />
+              <InfoItem icon={<Capacity />} label="Capacity" value={eventData?.capacity ? String(eventData.capacity) : "No limit"} />
+              <InfoItem icon={<Money />} label="Per person" value={`${eventData?.pricePerPerson ?? 0} euros`} />
             </div>
-          </div>
+          </section>
         )}
 
         {activeTab === "participants" && (
-          <div className="w-full space-y-12 text-left px-2">
- 
+          <section className="mx-auto mt-8 w-full max-w-[620px] space-y-9 text-left">
+            <GuestList title="Confirmed Guests" guests={confirmedGuests} canManageEvent={canManageEvent} emptyText="No confirmed guests yet." onRemoveGuest={handleRemoveGuest} />
             <div>
-              <div className="flex items-center gap-2 text-[#4A85F6] mb-4">
-                <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                <h2 className="text-xl font-bold tracking-wide text-[#3B66F6]">Confirmed Guests</h2>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-primary">
+                  <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full"><User /></span>
+                  <h2 className="text-lg font-bold">Pending Guests</h2>
+                </div>
+                {canManageEvent && (
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(true)}
+                    className="rounded-[7px] border border-primary px-4 py-2 text-sm font-semibold text-primary transition hover:bg-primary hover:text-white cursor-pointer"
+                  >
+                    Invite guests
+                  </button>
+                )}
+              </div>
+              <GuestRows guests={pendingGuests} canManageEvent={canManageEvent} emptyText="No pending guests." onRemoveGuest={handleRemoveGuest} />
+            </div>
+          </section>
+        )}
+
+        {activeTab === "items" && (
+          <section className="mx-auto mt-8 w-full max-w-[680px] space-y-10 text-left">
+            <div>
+              <div className="mb-4 flex items-center justify-between">
+                <div className="flex items-center gap-2 text-secondary font-medium text-xl">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-primary shrink-0">
+                    <line x1="8" y1="6" x2="21" y2="6"></line>
+                    <line x1="8" y1="12" x2="21" y2="12"></line>
+                    <line x1="8" y1="18" x2="21" y2="18"></line>
+                    <line x1="3" y1="6" x2="3.01" y2="6"></line>
+                    <line x1="3" y1="12" x2="3.01" y2="12"></line>
+                    <line x1="3" y1="18" x2="3.01" y2="18"></line>
+                  </svg>
+                  <h2 className="font-bold">Items</h2>
+                </div>
+                {canManageEvent && (
+                  <Button
+                    variant={ButtonVariants.Primary}
+                    onClick={() => setIsItemModalOpen(true)}
+                    className="h-9 px-4 text-xs font-semibold rounded-full cursor-pointer"
+                  >
+                    Add item
+                  </Button>
+                )}
               </div>
 
-              <div className="border-t border-[#E5E9F0]">
-                {confirmedGuests.length === 0 && (
-                  <p className="py-4 text-sm text-[#70809A]">No active records match confirmed state.</p>
-                )}
-                {confirmedGuests.map((guest) => (
-                  <div key={guest.id} className="flex items-center justify-between py-3.5 border-b border-[#E5E9F0]">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full border border-[#A0AEC0] flex items-center justify-center bg-white text-[#70809A]">
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                        </svg>
-                      </div>
-                      <span className="text-base font-medium text-[#1E2E52]">{guest.name}</span>
-                    </div>
+              <div className="divide-y divide-gray-100 border-t border-b border-gray-100">
+                {items.length === 0 && <p className="py-4 text-sm text-gray">No items added yet.</p>}
+                {items.map((item, index) => {
+                  const isAssignedToMe = item.assignedUserId && activeUserKeys.includes(item.assignedUserId.toLowerCase());
+                  const hasStatusBeenSet = item.isConfirmed !== undefined;
 
-                    <div className="flex items-center gap-4">
-                      {guest.role === "Manager" ? (
-                        <div className="text-sm text-[#70809A] border border-[#CBD5E1] rounded-[10px] px-6 py-2 min-w-[130px] text-center bg-white font-medium">
-                          Manager
+                  return (
+                    <div key={item.id} className="flex items-center justify-between py-3 text-sm text-secondary">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-5 w-5 items-center justify-center rounded-full border border-blue-500 text-xs text-blue-500 font-bold">{index + 1}</span>
+                        <span className="flex items-center gap-2">
+                          {item.name} {item.amount && `(${item.amount})`}
+                          {item.isConfirmed === true && (
+                            <span className="text-[10px] bg-green-100 text-green-700 px-1.5 py-0.5 rounded font-medium">Accepted</span>
+                          )}
+                          {item.isConfirmed === false && (
+                            <span className="text-[10px] bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-medium">Declined</span>
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-4">
+                        {isAssignedToMe && !hasStatusBeenSet && (
+                          <div className="flex items-center gap-1">
+                            <button 
+                              type="button" 
+                              onClick={() => handleConfirmItemStatus(item.id, false)}
+                              className="px-2 py-0.5 bg-red-400 hover:bg-red-500 text-white font-bold text-xs rounded transition cursor-pointer"
+                              title="Decline item"
+                            >
+                              ✕
+                            </button>
+                            <button 
+                              type="button" 
+                              onClick={() => handleConfirmItemStatus(item.id, true)}
+                              className="px-2 py-0.5 bg-green-400 hover:bg-green-500 text-white font-bold text-xs rounded transition cursor-pointer"
+                              title="Accept item"
+                            >
+                              ✓
+                            </button>
+                          </div>
+                        )}
+
+                        <div className="relative">
+                          <select
+                            value={item.assignedUserId}
+                            disabled={!canManageEvent}
+                            onChange={(e) => handleAssignItemUser(item, e.target.value)}
+                            className="h-[34px] min-w-[140px] appearance-none rounded-md border border-gray-200 bg-white px-3 pr-8 text-xs font-medium text-gray-600 outline-none hover:border-gray-300 focus:border-primary transition cursor-pointer disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
+                            style={{
+                              backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                              backgroundRepeat: "no-repeat",
+                              backgroundPosition: "right 8px center",
+                              backgroundSize: "12px",
+                            }}
+                          >
+                            <option value="">Assign guest...</option>
+                            {confirmedGuests.map((g) => (
+                              <option key={g.userId} value={g.userId}>{g.name}</option>
+                            ))}
+                          </select>
                         </div>
-                      ) : (
-                        <div className="w-[130px]">
-                          <Dropdown
-                            options={roleOptions}
-                            selectedValue={guest.role}
-                            onChange={(val) => handleUpdateRole(guest.id, val as "Manager" | "Guest")}
-                          />
-                        </div>
-                      )}
-                      
-                      {guest.role !== "Manager" && (
-                        <button 
-                          type="button" 
-                          onClick={() => handleRemoveGuest(guest)} 
-                          className="p-1 text-[#94A3B8] hover:text-red-500 transition-colors cursor-pointer"
-                        >
-                          <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                          </svg>
-                        </button>
-                      )}
+
+                        {canManageEvent && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveItem(item.id)}
+                            className="rounded p-1 text-gray hover:bg-red-50 hover:text-red-500 transition cursor-pointer"
+                            title="Delete item"
+                          >
+                            <Trash fill="currentColor" />
+                          </button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+
+      {isItemModalOpen && canManageEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
+          <div className="w-full max-w-[440px] rounded-[20px] bg-white p-6 shadow-2xl text-left">
+            
+            <div className="flex items-center gap-2 text-blue-900 font-bold text-lg mb-1">
+              <span className="flex h-5 w-5 items-center justify-center rounded-full border-2 border-blue-900 font-black text-sm">+</span>
+              <h3>Add a new Item</h3>
+            </div>
+            <p className="text-xs text-gray-500 mb-6">Add an item for the event</p>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Item name</label>
+                <input
+                  type="text"
+                  placeholder="Type here"
+                  value={newItemName}
+                  onChange={(e) => setNewItemName(e.target.value)}
+                  className="w-full h-11 px-3 border border-gray-300 rounded-xl outline-none focus:border-blue-500 transition text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-700 mb-1">Amount</label>
+                <input
+                  type="number"
+                  min="1"
+                  placeholder="1"
+                  value={newItemAmount}
+                  onChange={(e) => setNewItemAmount(Math.max(1, parseInt(e.target.value) || 1))}
+                  className="w-28 h-11 px-3 border border-gray-300 rounded-xl outline-none focus:border-blue-500 transition text-sm"
+                />
               </div>
             </div>
 
-            {canManageOrInvite && (
-              <div>
-                <div className="flex items-center justify-between mb-4 w-full">
-                  <div className="flex items-center gap-2 text-primary">
-                    <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <h2 className="text-xl font-bold tracking-wide text-primary">Pending Guests</h2>
-                  </div>
-
-                  <div>
-                    {isModalOpen && (
-                      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-                        <div className="w-[560px] min-h-[300px] rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-2xl relative overflow-visible flex flex-col justify-between">
-                          
-                          <button 
-                            onClick={handleAddInvitationRow}
-                            className="absolute top-6 right-6 w-6 h-6 flex items-center justify-center border-2 border-blue-500 text-blue-500 rounded-full hover:bg-blue-50 transition-colors font-bold text-base focus:outline-none"
-                            type="button"
-                          >
-                            +
-                          </button>
-
-                          <div>
-                            <h2 className="text-xl font-bold text-[#1E2E52]">Add Guest</h2>
-                            <p className="text-xs text-slate-400 mt-0.5">Select the guests you wish to invite to this event.</p>
-                          </div>
-
-                          <div className="mt-6 space-y-5 pb-16 overflow-visible flex-grow">
-                            {invitationRows.map((row) => {
-                              const filteredOptions = getFilteredUserOptions(row);
-                              
-                              return (
-                                <div key={row.id} className="flex gap-4 items-start w-full relative overflow-visible">
-                                  
-                                  <div className="flex-[3] relative overflow-visible">
-                                    <div className="w-full relative">
-                                      <input
-                                        type="text"
-                                        placeholder="Type to search name or email..."
-                                        value={row.searchText}
-                                        onFocus={() => handleUpdateInvitationRow(row.id, "isDropdownOpen", true)}
-                                        onChange={(e) => {
-                                          handleUpdateInvitationRow(row.id, "searchText", e.target.value);
-                                          handleUpdateInvitationRow(row.id, "selectedEmail", ""); 
-                                        }}
-                                        className="w-full h-10 px-3 bg-white border border-blue-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 text-slate-700 font-medium placeholder-slate-400"
-                                      />
-                                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">▼</span>
-                                    </div>
-
-                                    {row.isDropdownOpen && (
-                                      <div 
-                                        className="absolute left-0 right-0 top-11 bg-white border border-slate-200 shadow-2xl rounded-xl max-h-[180px] overflow-y-auto z-[150] divide-y divide-slate-50"
-                                        onMouseLeave={() => handleUpdateInvitationRow(row.id, "isDropdownOpen", false)}
-                                      >
-                                        {filteredOptions.length === 0 ? (
-                                          <div className="p-3 text-xs text-slate-400 italic">No users found...</div>
-                                        ) : (
-                                          filteredOptions.map((opt) => (
-                                            <div
-                                              key={opt.email}
-                                              onMouseDown={(e) => {
-                                                e.preventDefault();
-                                                handleUpdateInvitationRow(row.id, "selectedEmail", opt.email);
-                                                handleUpdateInvitationRow(row.id, "searchText", opt.email);
-                                                handleUpdateInvitationRow(row.id, "isDropdownOpen", false);
-                                              }}
-                                              className="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-blue-500 hover:text-white transition-colors flex flex-col font-medium cursor-pointer"
-                                            >
-                                              <span>{opt.label}</span>
-                                              <span className="text-xs opacity-70 font-normal">{opt.email}</span>
-                                            </div>
-                                          ))
-                                        )}
-                                      </div>
-                                    )}
-                                  </div>
-
-                                  <div className="flex-[1.5] min-w-[120px]">
-                                    <Dropdown
-                                      options={roleOptions}
-                                      selectedValue={row.role}
-                                      onChange={(val) => handleUpdateInvitationRow(row.id, "role", val as "Manager" | "Guest")}
-                                    />
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          <div className="mt-4 flex justify-end gap-3 border-t border-slate-100 pt-4 bg-white relative z-10">
-                            <Button 
-                              type="button" 
-                              variant={ButtonVariants.Secondary} 
-                              className="px-6 py-2 rounded-xl text-sm font-semibold border border-blue-400 text-blue-500 hover:bg-blue-50 bg-transparent h-10 min-w-[90px]"
-                              onClick={handleCloseModal}
-                            >
-                              Cancel
-                            </Button>
-                            <Button 
-                              type="button" 
-                              variant={ButtonVariants.Primary} 
-                              className="px-6 py-2 rounded-xl text-sm font-semibold text-white bg-blue-500 hover:bg-blue-600 shadow-sm h-10 min-w-[90px]"
-                              onClick={handleInviteAllGuests} 
-                              disabled={isInviteButtonDisabled}
-                            >
-                              {isLoadingUsers ? "Inviting..." : "Invite"}
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <button 
-                      type="button" 
-                      onClick={() => setIsModalOpen((prev) => !prev)} 
-                      className="px-5 py-2.5 text-[#4A85F6] border border-[#4A85F6] hover:bg-blue-50/50 font-semibold text-sm rounded-[12px] transition bg-white"
-                    >
-                      Invite guests
-                    </button>
-                  </div>
-                </div>
-
-                <div className="border-t border-[#E5E9F0]">
-                  {pendingGuests.length === 0 && <p className="py-4 text-sm text-[#70809A]">No database items matched a pending state flag.</p>}
-                  {pendingGuests.map((guest) => (
-                    <div key={guest.id} className="flex items-center justify-between py-3.5 border-b border-[#E5E9F0]">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full border border-[#A0AEC0] flex items-center justify-center bg-white text-[#70809A]">
-                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
-                          </svg>
-                        </div>
-                        <span className="text-base font-medium text-[#1E2E52]">{guest.name}</span>
-                      </div>
-                      <button 
-                        type="button" 
-                        onClick={() => handleRemoveGuest(guest)} 
-                        className="p-1 text-[#94A3B8] hover:text-red-500 transition-colors cursor-pointer"
-                      >
-                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <div className="mt-8 flex justify-end gap-3">
+              <Button
+                variant={ButtonVariants.Secondary}
+                onClick={() => setIsItemModalOpen(false)}
+                className="px-6 h-11 text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant={ButtonVariants.Primary}
+                onClick={handleAddItemClick}
+                className="px-6 h-11 text-sm font-semibold rounded-xl cursor-pointer"
+              >
+                Create
+              </Button>
+            </div>
 
           </div>
-        )}
-      </main>
+        </div>
+      )}
+
+      {isModalOpen && canManageEvent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/35 px-4">
+          <div className="flex max-h-[90vh] w-full max-w-[480px] flex-col rounded-[12px] border border-grey bg-white px-[30px] pb-[32px] pt-[38px] shadow-xl">
+            <div className="mb-[24px] flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold leading-none text-secondary">Add Guest</h2>
+                <p className="mt-2 text-sm leading-snug text-gray">Select the person you want to invite.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvitationRows((prev) => [...prev, createInvitationRow()])}
+                className="flex h-[31px] w-[31px] shrink-0 items-center justify-center rounded-full border-2 border-primary text-[28px] font-normal leading-none text-primary hover:bg-primary/10 cursor-pointer"
+                title="Add another guest"
+              >
+                +
+              </button>
+            </div>
+
+            <div className="max-h-[340px] flex-1 space-y-4 overflow-y-auto pr-1">
+              {invitationRows.map((row) => (
+                <div key={row.id} className="space-y-1.5">
+                  <div className="flex w-full items-center gap-3">
+                    <div className="relative min-w-0 flex-1">
+                      <select
+                        value={row.resolvedUserId}
+                        onChange={(e) => handleUserSelect(row.id, e.target.value)}
+                        className={`h-[46px] w-full appearance-none rounded-[8px] border-2 bg-white pl-[14px] pr-[38px] text-sm font-medium outline-none transition cursor-pointer ${
+                          row.status === "found" ? "border-green-500 text-secondary focus:border-green-500" : row.status === "already_invited" ? "border-close text-secondary focus:border-close" : "border-secondary text-gray focus:border-primary"
+                        }`}
+                        style={{
+                          backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                          backgroundRepeat: "no-repeat",
+                          backgroundPosition: "right 12px center",
+                          backgroundSize: "14px",
+                        }}
+                      >
+                        <option value="">Select a user...</option>
+                        {availableUsers
+                          .filter((u) => !selectedUserIdsInRows.has(u.id) || u.id === row.resolvedUserId)
+                          .map((u) => (
+                            <option key={u.id} value={u.id}>{u.name} — {u.email}</option>
+                          ))}
+                      </select>
+                    </div>
+
+                    <select
+                      value={row.role}
+                      onChange={(e) => setInvitationRows((prev) => prev.map((r) => r.id === row.id ? { ...r, role: e.target.value as "Manager" | "Guest" } : r))}
+                      className="h-[46px] w-[100px] appearance-none rounded-[8px] border-2 border-secondary bg-white pl-[12px] pr-[28px] text-sm font-medium text-secondary outline-none focus:border-primary transition cursor-pointer"
+                      style={{
+                        backgroundImage: `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230f172a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>")`,
+                        backgroundRepeat: "no-repeat",
+                        backgroundPosition: "right 8px center",
+                        backgroundSize: "14px",
+                      }}
+                    >
+                      {roleOptions.map((opt) => (
+                        <option key={opt.value} value={opt.value}>{opt.label}</option>
+                      ))}
+                    </select>
+
+                    {invitationRows.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setInvitationRows((prev) => prev.filter((item) => item.id !== row.id))}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray hover:bg-close/10 hover:text-close cursor-pointer"
+                        title="Remove"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                  {row.status === "found" && <p className="pl-1 text-xs text-green-600">✓ {row.resolvedName}</p>}
+                  {row.status === "already_invited" && <p className="pl-1 text-xs text-close">This person is already invited.</p>}
+                </div>
+              ))}
+              {availableUsers.length === 0 && <p className="py-4 text-center text-sm text-gray">All users have already been invited.</p>}
+            </div>
+
+            <div className="mt-[40px] grid grid-cols-2 gap-[18px]">
+              <Button variant={ButtonVariants.Secondary} onClick={handleCloseModal} className="h-[53px] rounded-[12px] text-xl font-medium cursor-pointer">Cancel</Button>
+              <Button variant={ButtonVariants.Primary} onClick={handleInviteClick} className="h-[53px] rounded-[12px] text-xl font-medium cursor-pointer">Invite</Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function InfoItem({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
+  return (
+    <div className="flex items-start gap-2">
+      <span className="mt-0.5 flex h-5 w-5 items-center justify-center text-primary">{icon}</span>
+      <div>
+        <p className="text-xs font-bold text-primary">{label}</p>
+        <p className="mt-1 text-sm text-secondary">{value}</p>
+      </div>
+    </div>
+  );
+}
+
+function GuestList({ title, guests, canManageEvent, emptyText, onRemoveGuest }: { title: string; guests: Guest[]; canManageEvent: boolean; emptyText: string; onRemoveGuest: (guest: Guest) => void }) {
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-2 text-primary">
+        <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full"><User /></span>
+        <h2 className="text-lg font-bold">{title}</h2>
+      </div>
+      <GuestRows guests={guests} canManageEvent={canManageEvent} emptyText={emptyText} onRemoveGuest={onRemoveGuest} />
+    </div>
+  );
+}
+
+function GuestRows({ guests, canManageEvent, emptyText, onRemoveGuest }: { guests: Guest[]; canManageEvent: boolean; emptyText: string; onRemoveGuest: (guest: Guest) => void }) {
+  return (
+    <div className="border-t border-grey">
+      {guests.length === 0 && <p className="border-b border-grey py-4 text-sm text-gray">{emptyText}</p>}
+      {guests.map((guest) => (
+        <div key={guest.id} className="flex items-center justify-between gap-4 border-b border-grey py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center text-primary"><People /></span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-secondary">{guest.name}</p>
+              {guest.email && <p className="truncate text-xs text-gray">{guest.email}</p>}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            <span className="min-w-[96px] rounded-[7px] border border-secondary px-3 py-1.5 text-center text-xs font-semibold text-secondary">
+              {guest.role}
+            </span>
+            {canManageEvent && (
+              <button
+                type="button"
+                onClick={() => onRemoveGuest(guest)}
+                className="rounded-full p-1.5 text-gray transition hover:bg-close/10 hover:text-close cursor-pointer"
+                title="Remove guest"
+              >
+                <Trash fill="currentColor" />
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
