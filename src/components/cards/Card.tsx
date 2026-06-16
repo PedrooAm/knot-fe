@@ -188,7 +188,7 @@ const Card: React.FC<CardProps> = ({
             </div>
 
             <div className="flex items-center gap-x-2 min-w-0">
-              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary"><Money /></div>
+              <div className="w-4 h-4 flex items-center justify-center shrink-0 text-secondary!">€</div>
               <span className="truncate leading-none pt-[2px]">{price}€ per person</span>
             </div>
           </div>
