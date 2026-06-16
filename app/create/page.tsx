@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import Dropzone from "@components/dropzone/Dropzone";
 import Input from "@components/input/Input";
 import Toggle from "@components/toggle/Toggle";
