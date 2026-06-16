@@ -1,6 +1,6 @@
 import { apiClient } from "./apiClient";
 
-type CreateEventPayload = {
+export type EventPayload = {
   title: string;
   description: string;
   location: string;
@@ -14,18 +14,61 @@ type CreateEventPayload = {
 };
 
 type CreatedEventResponse = {
-  id?: string; 
+  id: string;
   Id?: string;
+  _id?: string;
+};
+
+export type EventDetailsResponse = {
+  id: string;
+  title: string;
+  description: string;
+  location: string;
+  startDate: string;
+  endDate: string;
+  imageUrl?: string;
+  capacity?: number | null;
+  pricePerPerson?: number | null;
+  isPrivate: boolean;
+  canGuestsInvite: boolean;
 };
 
 export const createEvent = async (
-  eventData: CreateEventPayload
+  eventData: EventPayload
 ): Promise<CreatedEventResponse> => {
   return apiClient("/Event", {
     method: "POST",
     body: JSON.stringify({
       CreatorUserId: eventData.CreatorUserId ?? null, 
       imageUrl: null,
+      title: eventData.title,
+      description: eventData.description,
+      location: eventData.location,
+      startDate: eventData.startDate,
+      endDate: eventData.endDate,
+      capacity: eventData.capacity ?? null,
+      pricePerPerson: eventData.pricePerPerson ?? 0,
+      isPrivate: eventData.isPrivate ?? false,
+      canGuestsInvite: eventData.canGuestsInvite ?? false,
+    }),
+  });
+};
+
+export const getEventById = async (
+  id: string
+): Promise<EventDetailsResponse> => {
+  return apiClient(`/Event/${id}`, {
+    method: "GET",
+  });
+};
+
+export const updateEvent = async (
+  id: string,
+  eventData: EventPayload
+): Promise<void> => {
+  return apiClient(`/Event/${id}`, {
+    method: "PUT",
+    body: JSON.stringify({
       title: eventData.title,
       description: eventData.description,
       location: eventData.location,
